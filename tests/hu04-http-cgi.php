@@ -8,7 +8,7 @@ require_once dirname(__DIR__) . '/app/bootstrap-web.php';
 
 use SFATSA\Http\IntegracionHU04;
 
-$checks = 0; $temporal = null; $fallo = false;
+$checks = 0; $solicitudes = 0; $temporal = null; $fallo = false;
 $assert = static function (bool $valor) use (&$checks): void {
     if (!$valor) { throw new RuntimeException('Comprobación CGI fallida en línea ' . (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 1)[0]['line'] ?? 0)); } $checks++;
 };
@@ -21,6 +21,7 @@ try {
     foreach ($rutas as $ruta => $_) {
         if (!IntegracionHU04::esRuta($ruta)) { continue; }
         foreach (['GET', 'POST'] as $metodo) {
+            $solicitudes++;
             $query = http_build_query(['ruta' => $ruta]);
             $body = $metodo === 'POST' ? http_build_query(['nombre' => 'NO_DEBE_GUARDARSE', 'csrf' => str_repeat('a', 64)]) : '';
             $env = ['REQUEST_METHOD' => $metodo, 'QUERY_STRING' => $query, 'REDIRECT_STATUS' => '1',
@@ -40,12 +41,15 @@ try {
                 if (is_resource($proceso)) { foreach ($pipes as $pipe) { if (is_resource($pipe)) { fclose($pipe); } } proc_terminate($proceso); proc_close($proceso); }
             }
             $assert($codigo === 0 && $err === '');
-            $assert(str_contains($out, 'Status: 303') && str_contains($out, 'Location: /'));
+            $permitido=isset($rutas[$ruta][$metodo]);
+            $assert($permitido
+                ? str_contains($out, 'Status: 303') && str_contains($out, 'Location: /')
+                : str_contains($out, 'Status: 405') && str_contains($out, 'Allow: '.implode(', ',array_keys($rutas[$ruta]))) && !str_contains($out,'Location:'));
             $assert(str_contains($out, 'Cache-Control: no-store') && str_contains($out, 'X-Content-Type-Options: nosniff'));
             $assert(!str_contains($out, 'SQLSTATE') && !str_contains($out, 'NO_DEBE_GUARDARSE') && !str_contains($out, 'Stack trace'));
         }
     }
-    echo 'HTTP HU-04 CGI: ' . $checks . " comprobaciones correctas; 30 solicitudes reales al front controller, redirección al login sin sesión ni PDO_MYSQL.\n";
+    echo 'HTTP HU-04 CGI: ' . $checks . " comprobaciones correctas; $solicitudes solicitudes reales, 303 al login o 405 según método, sin sesión ni PDO_MYSQL.\n";
 } catch (Throwable $e) {
     $detalle = preg_match('/\AComprobación CGI fallida en línea [0-9]+\z/', $e->getMessage()) ? $e->getMessage() : 'Error en línea ' . $e->getLine();
     fwrite(STDERR, 'FALLO HTTP HU-04 CGI. ' . $detalle . ". Sin detalles privados.\n"); $fallo = true;

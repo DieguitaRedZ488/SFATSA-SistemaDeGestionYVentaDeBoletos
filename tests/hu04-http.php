@@ -27,7 +27,7 @@ function escenarioHttpHU04(?int $actor = 41): object
     $f->admin = new AdministracionHU04Ficticia($f->u, $f->d); $ops = new OperacionAdministrativaService($f->admin);
     $p = new ParadasHU04Ficticias($f->d);
     $f->servicios = ['paradas' => new ParadaService($p, $ops), 'tipos-servicio' => new TipoServicioService(new TiposHU04Ficticios($f->d), $ops),
-        'rutas' => new RutaService(new RutasHU04Ficticias($f->d), $p, new AsociacionesHU04Ficticias($f->d), $ops)];
+        'rutas' => new RutaService(new RutasHU04Ficticias($f->d), $p, new AsociacionesHU04Ficticias($f->d), $ops,new TiposHU04Ficticios($f->d))];
     $f->sesion = new SesionService($f->store, static fn (): int => $f->ahora); $f->csrf = new CsrfService($f->store);
     $autorizacion = new AutorizacionService();
     $f->auth = new AutenticacionController($f->sesion, $f->csrf, static fn () => new AutenticacionService($f->u), new Vista(), $autorizacion);
@@ -45,7 +45,7 @@ function escenarioHttpHU04(?int $actor = 41): object
         'tipos-servicio' => new TipoServicioController($actual, static fn () => $crear('tipos-servicio'), $f->csrf, $f->store, new Vista(), $autorizacion, $renderizar),
         'rutas' => new RutaController($actual, static fn () => $crear('rutas'), static fn () => $crear('paradas'),
             static function () use ($f, $crear): RegistroRutaService { return new RegistroRutaService($crear('rutas'), $f->store, static fn (): int => $f->ahora); },
-            $f->csrf, $f->store, new Vista(), $autorizacion, $renderizar),
+            $f->csrf, $f->store, new Vista(), $autorizacion, $renderizar,static fn()=>$crear('tipos-servicio')),
     ];
     $routes = require dirname(__DIR__) . '/routes/web.php';
     $f->pedir = static fn (string $ruta, string $metodo = 'GET', array $consulta = [], array $datos = []): Respuesta =>
@@ -59,7 +59,7 @@ function postHttpHU04(object $f, string $ruta, array $datos = [], array $consult
 }
 function prepararHttpHU04(object $f, array $cambios = []): array
 {
-    $datos = array_replace(['codigo' => ' ruta-01 ', 'nombre' => ' Ruta de prueba ', 'origen' => '1', 'destino' => '2'], $cambios);
+    $datos = array_replace(['codigo' => ' ruta-01 ', 'nombre' => ' Ruta de prueba ', 'origen' => '1', 'destino' => '2','id_tipo_servicio'=>2], $cambios);
     $respuesta = postHttpHU04($f, 'rutas.revisar', $datos);
     if ($respuesta->estado !== 200) { throw new RuntimeException('Revisión sintética fallida: ' . $respuesta->estado); }
     return vistaHttpHU04($f);
@@ -69,7 +69,8 @@ try {
     $routes = require dirname(__DIR__) . '/routes/web.php';
     $propias = array_filter($routes, static fn (string $k): bool => IntegracionHU04::esRuta($k), ARRAY_FILTER_USE_KEY);
     $caso = 'guarda por módulo, allowlist y métodos del despachador';
-    $assert(count($propias) === 17);
+    $assert(count($propias) === 18);
+    $assert(isset($propias['rutas.editar']['GET'],$propias['rutas.editar']['POST'],$propias['rutas.eliminar']['GET'],$propias['paradas.eliminar']['POST']));
     $cerradas = IntegracionHU04::rutasDisponibles($routes, static fn (): bool => false);
     foreach (array_keys($propias) as $ruta) {
         $assert(!isset($cerradas[$ruta]));
@@ -95,7 +96,7 @@ try {
         }
     }
     $f = escenarioHttpHU04();
-    $assert(($f->pedir)('rutas.editar')->estado === 404 && ($f->pedir)('rutas.eliminar', 'POST')->estado === 403);
+    $assert(($f->pedir)('rutas.editar')->estado === 400 && ($f->pedir)('rutas.eliminar', 'POST')->estado === 403);
     $caso = 'autorización vigente y CSRF antes de servicios para todas las acciones';
     foreach ([null, 42, 43, 44] as $actor) {
         $f = escenarioHttpHU04($actor);
@@ -124,7 +125,7 @@ try {
         'usuario' => new UsuarioAutenticado(41, 'Admin', 'Sintético', 'admin_sintetico', 'ADMINISTRADOR'),
         'token' => str_repeat('a', 64),
         'valores' => ['codigo' => 'RUTA-UI', 'nombre' => 'Ruta UI', 'origen' => '1', 'destino' => '3', 'intermedias' => ['2']],
-        'errores' => [],
+        'errores' => [],'tipos'=>array_values($f->d->tipos),'asociacionDisponible'=>true,
         'error' => '',
         'paradas' => [
             ['id_parada' => 1, 'nombre' => 'Origen', 'referencia' => null, 'activo' => 1],
@@ -134,19 +135,19 @@ try {
     ]);
     $assert(str_contains($htmlFormularioRuta, 'Agregar parada intermedia')
         && str_contains($htmlFormularioRuta, 'name="intermedias[]"')
-        && str_contains($htmlFormularioRuta, 'data-max-intermedias="48"')
+        && str_contains($htmlFormularioRuta, 'data-max-intermedias="3"')
         && str_contains($htmlFormularioRuta, 'Subir parada intermedia 1')
         && str_contains($htmlFormularioRuta, '/assets/js/rutas.js'));
     $assert(str_contains($htmlFormularioRuta, 'Parada intermedia 1'), 'Etiqueta de intermedia renderizada');
     $assert(str_contains($htmlFormularioRuta, 'value="2" selected'), 'Intermedia seleccionada preservada');
-    $assert(str_contains($htmlFormularioRuta, 'no se podrá editar su recorrido.'), 'Alcance de edición indicado');
+    $assert(str_contains($htmlFormularioRuta, 'Las rutas con viajes asociados no pueden actualizarse.'), 'Alcance de edición indicado');
     foreach (['rutas', 'paradas', 'tipos-servicio'] as $ruta) { $assert(($f->pedir)($ruta, 'GET', ['q' => []])->estado === 400); }
     $assert(($f->pedir)('rutas.detalle', 'GET', ['id' => '1 OR 1=1'])->estado === 400);
     $assert(($f->pedir)('rutas.detalle', 'GET', ['id' => 999])->estado === 404);
     $caso = 'validaciones y campos protegidos';
     foreach ([['codigo' => ''], ['nombre' => ''], ['codigo' => str_repeat('a', 31)], ['destino' => 1], ['destino' => 999], ['destino' => 60],
         ['intermedias' => [2]], ['intermedias' => [3, '3']], ['activa' => 0], ['orden' => 5], ['tipo_servicio' => 1], ['distancia_acumulada_km' => 10]] as $cambio) {
-        $datos = array_replace(['codigo' => 'PRUEBA', 'nombre' => 'Ruta', 'origen' => 1, 'destino' => 2], $cambio);
+        $datos = array_replace(['codigo' => 'PRUEBA', 'nombre' => 'Ruta', 'origen' => 1, 'destino' => 2,'id_tipo_servicio'=>2], $cambio);
         $assert(postHttpHU04($f, 'rutas.revisar', $datos)->estado === 422);
         $assert($f->d->rutas === [] && $f->d->asociaciones === []);
     }
@@ -157,7 +158,7 @@ try {
     }
     $caso = 'revisión, separación de tokens, confirmación y PRG';
     $f = escenarioHttpHU04(); $resumen = prepararHttpHU04($f); $token = $resumen['token'];
-    $assert($resumen['datos']['codigo'] === 'RUTA-01' && $resumen['datos']['nombre'] === 'Ruta de prueba');
+    $assert($resumen['datos']['codigo'] === 'RUTA-01' && $resumen['datos']['nombre'] === 'RUTA DE PRUEBA');
     $assert(array_column($resumen['recorrido'], 'id_parada') === [1, 2] && array_column($resumen['recorrido'], 'nombre') === ['Parada 1', 'Parada 2']);
     $assert(preg_match('/\A[a-f0-9]{64}\z/', $token) === 1 && $resumen['tokenCsrf'] !== $token);
     $assert($f->d->rutas === [] && $f->d->asociaciones === []);
@@ -171,7 +172,7 @@ try {
     $assert(postHttpHU04($f, 'rutas.confirmar', ['token' => $token])->estado === 409 && count($f->d->rutas) === 1);
     ($f->pedir)('rutas'); $assert(vistaHttpHU04($f)['exito'] === 'Ruta y recorrido registrados correctamente.');
     ($f->pedir)('rutas'); $assert(vistaHttpHU04($f)['exito'] === '');
-    $assert(postHttpHU04($f, 'rutas.revisar', ['codigo' => 'ruta-01', 'nombre' => 'Otra', 'origen' => 1, 'destino' => 2])->estado === 409);
+    $assert(postHttpHU04($f, 'rutas.revisar', ['codigo' => 'ruta-01', 'nombre' => 'Otra', 'origen' => 1, 'destino' => 2,'id_tipo_servicio'=>2])->estado === 409);
     ($f->pedir)('rutas.detalle', 'GET', ['id' => 1]); $assert(array_column(vistaHttpHU04($f)['ruta']['paradas'], 'orden') === [1, 2]);
     $caso = 'cancelación antes y después de revisión';
     $f = escenarioHttpHU04(); $assert(postHttpHU04($f, 'rutas.cancelar')->estado === 303 && $f->fabricas === 0);
@@ -200,11 +201,12 @@ try {
     $assert(postHttpHU04($f, 'rutas.confirmar', ['token' => $token])->estado === 409 && count($f->d->rutas) === 1);
     $assert(isset(vistaHttpHU04($f)['errores']['codigo']) && vistaHttpHU04($f)['valores']['codigo'] === 'RUTA-01');
     $assert(postHttpHU04($f, 'rutas.confirmar', ['token' => $token])->estado === 409);
-    $caso = '50 puntos, rechazo de 51, revalidación y rollback';
-    $f = escenarioHttpHU04(); $token = prepararHttpHU04($f, ['destino' => 50, 'intermedias' => range(2, 49)])['token'];
+    $caso = 'cinco puntos, rechazo de seis, revalidación y rollback';
+    $f = escenarioHttpHU04(); $token = prepararHttpHU04($f, ['destino' => 5, 'intermedias' => range(2, 4)])['token'];
     $assert(postHttpHU04($f, 'rutas.confirmar', ['token' => $token])->estado === 303);
-    $assert(array_column($f->d->asociaciones, 'orden') === range(1, 50));
-    $assert(postHttpHU04($f, 'rutas.revisar', ['codigo' => '51', 'nombre' => 'No válida', 'origen' => 1, 'destino' => 51, 'intermedias' => range(2, 50)])->estado === 422);
+    $assert(array_column($f->d->asociaciones, 'orden') === range(1, 5));
+    $assert(postHttpHU04($f, 'rutas.revisar', ['codigo' => 'SEIS', 'nombre' => 'No válida', 'origen' => 1, 'destino' => 6, 'intermedias' => range(2, 5),'id_tipo_servicio'=>2])->estado === 422);
+    $assert(postHttpHU04($f,'rutas.revisar',['codigo'=>'DIRECTO-INVALIDO','nombre'=>'Directo','origen'=>1,'destino'=>3,'intermedias'=>[2],'id_tipo_servicio'=>1])->estado===422);
     $f = escenarioHttpHU04(); $token = prepararHttpHU04($f)['token']; $f->d->paradas[2]['activo'] = 0;
     $assert(postHttpHU04($f, 'rutas.confirmar', ['token' => $token])->estado === 422 && $f->d->rutas === []);
     $assert(vistaHttpHU04($f)['valores']['codigo'] === 'RUTA-01');
@@ -286,15 +288,15 @@ try {
     }
     $v = $f->servicios['paradas']->obtener(1)['version'];
     $assert(postHttpHU04($f, 'paradas.editar', ['nombre' => 'Manipulada', 'version' => $v, 'activo' => 0], ['id' => 1])->estado === 422);
-    $assert($f->d->paradas[1]['nombre'] === 'Nombre actualizado' && $f->d->asociaciones === $asociaciones);
+    $assert($f->d->paradas[1]['nombre'] === 'NOMBRE ACTUALIZADO' && $f->d->asociaciones === $asociaciones);
     foreach ([1, 2] as $id) {
         $v = $f->servicios['tipos-servicio']->obtener($id)['version'];
         postHttpHU04($f, 'tipos-servicio.estado', ['version' => $v, 'confirmacion' => '1'], ['id' => $id, 'estado' => 0]);
         $assert($f->d->tipos[$id]['controla_capacidad'] === ($id === 1 ? 1 : 0));
     }
     $assert(postHttpHU04($f, 'tipos-servicio.registrar', ['nombre' => 'Especial'])->estado === 303 && $f->d->tipos[3]['controla_capacidad'] === 1);
-    foreach ([1, 2] as $_) { $assert(postHttpHU04($f, 'paradas.registrar', ['nombre' => 'Duplicable'])->estado === 303); }
-    $assert($f->d->paradas[61]['nombre'] === $f->d->paradas[62]['nombre']);
+    foreach ([303,409] as $esperado) { $assert(postHttpHU04($f, 'paradas.registrar', ['nombre' => 'Duplicable'])->estado === $esperado); }
+    $assert($f->d->paradas[61]['nombre'] === 'DUPLICABLE'&&!isset($f->d->paradas[62]));
     $caso = 'errores controlados y revocación durante transacción';
     $f = escenarioHttpHU04(); $f->d->fallar = 'listar';
     foreach (['paradas', 'tipos-servicio', 'rutas'] as $ruta) { $assert(($f->pedir)($ruta)->estado === 503 && !str_contains(vistaHttpHU04($f)['mensaje'], 'SENSIBLE')); }

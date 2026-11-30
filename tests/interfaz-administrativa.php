@@ -61,7 +61,7 @@ try {
     $captura = ['csrf' => $csrf->token(), 'nombres' => 'Persona', 'apellidos' => 'Prueba', 'usuario' => 'ui-ficticio', 'id_rol' => 13, 'contrasena' => str_repeat('x', 16), 'confirmacion' => str_repeat('x', 16)];
     $assert($uc->registrar($captura)->estado === 303);
     $id = max(array_keys($usuarios->filas));
-    $assert($uc->modificar(array_replace($captura, ['nombres' => 'Actualizada']), ['id' => $id])->estado === 303 && $usuarios->filas[$id]['nombres'] === 'Actualizada');
+    $assert($uc->modificar(array_replace($captura, ['nombres' => 'Actualizada']), ['id' => $id])->estado === 303 && $usuarios->filas[$id]['nombres'] === 'ACTUALIZADA');
     $assert($uc->registrar(['csrf' => 'invalido'])->estado === 403);
     $xss = '<script>alert("ficticio")</script>';
     $usuarios->filas[42]['nombres'] = $xss; $conductores->filas[11]['nombres'] = $xss;

@@ -264,7 +264,8 @@ $proceso = static function (array $comando, ?array $entorno = null): array {
 try {
     $caso = 'validación de identidad';
     [, , $service] = $nuevo();
-    $assert($service->validarIdentidad($identidad) === $identidad);
+    $normalizada = $identidad; $normalizada['nombres'] = 'NOMBRES FICTICIOS'; $normalizada['apellidos'] = 'APELLIDOS FICTICIOS';
+    $assert($service->validarIdentidad($identidad) === $normalizada);
     foreach (['nombres' => 120, 'apellidos' => 120, 'usuario' => 50] as $campo => $maximo) {
         foreach (['', '   ', "\t\n", "\u{00A0}\u{3000}", null, [], "\xFF", str_repeat('á', $maximo + 1)] as $invalido) {
             $datos = $identidad;
@@ -276,10 +277,11 @@ try {
         $rechazar(static fn () => $service->validarIdentidad($datos));
         $datos = $identidad;
         $datos[$campo] = str_repeat('ñ', $maximo);
-        $assert($service->validarIdentidad($datos) === $datos);
+        $esperados = $normalizada; $esperados[$campo] = $campo === 'usuario' ? $datos[$campo] : str_repeat('Ñ', $maximo);
+        $assert($service->validarIdentidad($datos) === $esperados);
     }
     $datos = ['nombres' => '  José María  ', 'apellidos' => "O'Connor", 'usuario' => "ficticio' OR '1'='1"];
-    $assert($service->validarIdentidad($datos) === $datos);
+    $assert($service->validarIdentidad($datos) === ['nombres' => 'JOSÉ MARÍA', 'apellidos' => "O'CONNOR", 'usuario' => "ficticio' OR '1'='1"]);
     $rechazar(static fn () => $service->validarIdentidad($identidad + ['id_rol' => 2]));
 
     $caso = 'contraseñas y límites de bytes';
@@ -298,7 +300,7 @@ try {
         $limites = ['nombres' => str_repeat('ñ', 120), 'apellidos' => str_repeat('á', 120), 'usuario' => str_repeat('u', 50)];
         $assert($service->crear($limites, $valida, $valida));
         $cuenta = $datos->cuentas[0];
-        $assert($cuenta['nombres'] === $limites['nombres'] && $cuenta['apellidos'] === $limites['apellidos'] && $cuenta['usuario'] === $limites['usuario']);
+        $assert($cuenta['nombres'] === str_repeat('Ñ', 120) && $cuenta['apellidos'] === str_repeat('Á', 120) && $cuenta['usuario'] === $limites['usuario']);
         $assert($cuenta['id_rol'] === 37 && $cuenta['activo'] === 1);
         $assert($cuenta['hash_contrasena'] !== $valida && password_verify($valida, $cuenta['hash_contrasena']));
         $assert(!password_verify('FICTICIO-equivocada', $cuenta['hash_contrasena']));

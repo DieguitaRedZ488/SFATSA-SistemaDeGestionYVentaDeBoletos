@@ -81,7 +81,7 @@ try {
     $rechazo(fn () => $r->modificar(41, $id, $nuevos, $edicion['version']), 409); unset($d->tarifas[$id]);
     // Normalización y exclusión del propio ID, incluyendo nombres de filas inactivas.
     $idP = $p->registrar(41, ['nombre' => '  Central   Norte  ', 'referencia' => 'Primera']);
-    $assert($p->obtener($idP)['nombre'] === 'Central Norte');
+    $assert($p->obtener($idP)['nombre'] === 'CENTRAL NORTE');
     $p->modificar(41, $idP, ['nombre' => 'Central Norte', 'referencia' => 'Otra'], $p->obtener($idP)['version']);
     $p->cambiarEstado(41, $idP, 0, $p->obtener($idP)['version'], '1');
     $rechazo(fn () => $p->registrar(41, ['nombre' => 'central  NORTE', 'referencia' => 'Diferente']), 409);

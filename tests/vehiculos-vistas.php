@@ -39,7 +39,7 @@ $fixture = static function (): array {
         static fn () => new RegistroVehiculoService($servicio, $store), $csrf, $store, new Vista(), new AutorizacionService());
     return [$controller, $repo, $csrf, $store, $actor];
 };
-$datos = ['numero_economico'=>' eco-21 ', 'placa'=>' a-00021-a ', 'descripcion'=>' Autobús sintético ', 'capacidad'=>'25'];
+$datos = ['numero_economico'=>' eco-21 ', 'placa'=>'a-00021-a', 'descripcion'=>' Autobús sintético ', 'capacidad'=>'25'];
 
 try {
     $caso = 'listado, navegación y ausencia de resultados';
@@ -53,7 +53,7 @@ try {
     $assert($x->query('//a[@href="/?ruta=vehiculos.editar&id=11"]')->length === 1);
     $assert($x->query('//a[@href="/?ruta=vehiculos.estado&id=11&estado=INACTIVO"]')->length === 1);
     $assert($x->query('//a[@href="/?ruta=vehiculos.estado&id=12&estado=ACTIVO"]')->length === 1);
-    $assert($x->query('//a[@href="/?ruta=vehiculos.eliminar&id=11" and text()="Eliminar"]')->length === 1);
+    $assert($x->query('//a[@href="/?ruta=vehiculos.eliminar&id=11" and normalize-space(.)="Eliminar" and .//*[local-name()="svg"]]')->length === 1);
     $assert(!str_contains($r->cuerpo, 'Página 1 de 1'));
     $assert(str_contains($controller->listar(['q'=>'00011']) ->cuerpo, 'A-00011-A'));
     $assert(str_contains($controller->listar(['q'=>'ausente'])->cuerpo, 'No se encontraron vehículos'));
@@ -137,7 +137,7 @@ try {
     $caso = 'acceso desde Inicio según rol';
     foreach ([true,false] as $permiso) {
         $html = (new Vista())->renderizar('inicio',['usuario'=>$actor,'token'=>$csrf->token(),'puedeGestionar'=>$permiso]);
-        $assert(str_contains($html,'Abrir Gestión de vehículos') === $permiso);
+        $x=$documento($html);$assert(($x->query('//section[@aria-labelledby="vehiculos-title"]//a[@href="/?ruta=vehiculos" and contains(normalize-space(.),"Gestionar vehículos")]')->length===1)===$permiso);
     }
     echo "Vistas HU-02: $checks comprobaciones correctas; plantillas reales, repositorios/sesión simulados, sin MariaDB.\n";
 } catch (Throwable $error) {

@@ -29,7 +29,7 @@ $opciones = static function (string $seleccionado) use ($paradas, $catalogoIds, 
     <div class="form-card__header"><h2>Datos de la ruta</h2><p>Los campos con * son obligatorios.</p></div>
     <div class="form-card__body"><div class="form-grid">
         <?php foreach (['codigo' => ['Código', 30], 'nombre' => ['Nombre', 120]] as $campo => [$etiqueta, $limite]): ?>
-        <div class="field"><label for="<?= $escapar($campo) ?>"><?= $escapar($etiqueta) ?> *</label><input class="form-control field__control" id="<?= $escapar($campo) ?>" name="<?= $escapar($campo) ?>" maxlength="<?= $limite ?>" required value="<?= $escapar($valores[$campo] ?? '') ?>"<?= isset($errores[$campo]) ? ' aria-invalid="true" aria-describedby="' . $escapar($campo) . '-error"' : '' ?>>
+        <div class="field"><label for="<?= $escapar($campo) ?>"><?= $escapar($etiqueta) ?> *</label><input class="form-control field__control" id="<?= $escapar($campo) ?>" name="<?= $escapar($campo) ?>" maxlength="<?= $limite ?>" required value="<?= $escapar($valores[$campo] ?? '') ?>"<?= isset($errores[$campo]) ? ' aria-invalid="true" aria-describedby="' . $escapar($campo) . '-error"' : '' ?><?= $campo === 'nombre' ? ' data-normalizar-nombre autocapitalize="characters"' : '' ?>>
             <?php if (isset($errores[$campo])): ?><p class="field-error" id="<?= $escapar($campo) ?>-error" role="alert"><?= $escapar($errores[$campo]) ?></p><?php endif; ?>
         </div><?php endforeach; ?>
         <div class="field"><label for="id_tipo_servicio">Tipo de servicio *</label>

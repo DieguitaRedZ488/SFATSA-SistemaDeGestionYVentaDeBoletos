@@ -1,17 +1,12 @@
 <?php
 $titulo = 'Iniciar sesión';
 $claseBody = 'pagina-login';
-// Recurso pendiente: añadir únicamente la fotografía aprobada con licencia comprobada.
-$fotoLoginDisponible = is_file(dirname(__DIR__, 2) . '/public/assets/images/login-combi-roja-blanca.webp');
 require __DIR__ . '/partials/cabecera.php';
 ?>
 <div class="login-screen">
     <aside class="login-aside" aria-label="SFATSA">
-        <div class="login-photo<?= $fotoLoginDisponible ? ' login-photo--ready' : '' ?>" data-login-photo data-photo-state="<?= $fotoLoginDisponible ? 'ready' : 'pending' ?>" aria-hidden="true">
-            <?php if ($fotoLoginDisponible): ?><img src="/assets/images/login-combi-roja-blanca.webp" alt="" decoding="async"><?php endif; ?>
-        </div>
         <div class="login-aside__brand"><?= $icono('bus-front') ?> SFATSA</div>
-        <?php if (!$fotoLoginDisponible): ?><div class="login-aside__art" aria-hidden="true"><?= $icono('bus-front') ?></div><?php endif; ?>
+        <?php require __DIR__ . '/partials/login-vehiculos.php'; ?>
         <div class="login-aside__copy">
             <span class="eyebrow eyebrow--light">SISTEMA DE ADMINISTRACIÓN</span>
             <h1>Control claro.<br> Gestión confiable.</h1>

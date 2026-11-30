@@ -53,7 +53,7 @@ $errorEsperado = static function (Closure $operacion, int $estado, ?string $camp
         return $error;
     }
 };
-$valido = static fn (): array => ['numero_economico' => '  eco-13 ', 'placa' => ' a-00013-a ', 'descripcion' => ' Autobús de prueba ', 'capacidad' => '25'];
+$valido = static fn (): array => ['numero_economico' => '  eco-13 ', 'placa' => 'a-00013-a', 'descripcion' => ' Autobús de prueba ', 'capacidad' => '25'];
 $fixture = static function (): array {
     $usuarios = new GestionUsuariosFicticia(); $vehiculos = new VehiculosFicticios();
     $admin = new AdministracionVehiculosFicticia($usuarios, $vehiculos);
@@ -71,12 +71,12 @@ try {
     $s->registrar(41, $datos, '1');
     $assert($r->filas[13] === $resumen + ['id_vehiculo' => 13]);
     $assert($u->eventos === ['iniciar', 'bloquear', 'buscar_bloqueado', 'confirmar']);
-    $datos['numero_economico'] = "\u{00A0}éco-14\u{00A0}"; $datos['placa'] = 'abc-14'; $datos['estado'] = 'INACTIVO';
+    $datos['numero_economico'] = "\u{00A0}éco-14\u{00A0}"; $datos['placa'] = 'abc-14-de'; $datos['estado'] = 'INACTIVO';
     $s->registrar(41, $datos, '1');
     $assert($r->filas[14]['numero_economico'] === 'ÉCO-14' && $r->filas[14]['estado'] === 'INACTIVO');
 
-    $caso = 'límites de texto y caracteres, sin formato legal obligatorio';
-    foreach (['placa' => 20, 'numero_economico' => 30, 'descripcion' => 100] as $campo => $limite) {
+    $caso = 'límites de texto y placa de siete alfanuméricos en tres grupos';
+    foreach (['numero_economico' => 30, 'descripcion' => 100] as $campo => $limite) {
         [$s] = $fixture(); $datos = $valido(); $datos[$campo] = str_repeat('A', $limite);
         $assert($s->prepararRegistro($datos)[$campo] === $datos[$campo]);
         $datos[$campo] .= 'A'; $errorEsperado(fn () => $s->prepararRegistro($datos), 422, $campo);
@@ -88,12 +88,13 @@ try {
         $datos = $valido(); unset($datos[$campo]); $errorEsperado(fn () => $s->prepararRegistro($datos), 422, $campo);
     }
     [$s] = $fixture();
-    foreach (['abc123', 'A-00000-A', '12345', 'A', 'a--12-b'] as $placa) {
+    foreach (['abc-12-de', 'A-00000-A', '12-ABC-34', 'ABCD-1-EF', 'a-12345-b'] as $placa) {
         $datos = $valido(); $datos['placa'] = $placa;
         $assert($s->prepararRegistro($datos)['placa'] === strtoupper($placa));
     }
-    foreach (['-ABC', 'ABC-', 'AB C', 'ÁBC', 'ß', 'AB_C', 'AB.C', 'A/B', "A'B", '<script>', 'ＡＢＣ'] as $placa) {
+    foreach ([null,'',[],false,22,'abc123','12345','A','a--12-b',' A-00000-A','A-00000-A ','-ABC', 'ABC-', 'AB C', 'ÁBC', 'ß', 'AB_C', 'AB.C', 'A/B', "A'B", '<script>', 'ＡＢＣ',str_repeat('A',20),str_repeat('A',21),"A-00\n0-A"] as $placa) {
         $datos = $valido(); $datos['placa'] = $placa; $errorEsperado(fn () => $s->prepararRegistro($datos), 422, 'placa');
+        $errorEsperado(fn () => $s->modificar(41,11,$datos),422,'placa');
     }
     $datos = $valido(); $datos['descripcion'] = str_repeat('á', 100);
     $assert($s->prepararRegistro($datos)['descripcion'] === $datos['descripcion']);
@@ -203,12 +204,12 @@ try {
     $errorEsperado(fn () => $flujo->confirmar(41, $b['token']), 409);
     foreach ([null, [], '', str_repeat('f', 63)] as $token) { $errorEsperado(fn () => $flujo->confirmar(41, $token), 400); }
     $errorEsperado(fn () => $flujo->confirmar(41, str_repeat('f', 64)), 409);
-    $datos = $valido(); $datos['placa'] = 'OTRA'; $datos['numero_economico'] = 'OTRO';
-    $c = $flujo->preparar(41, $datos); $ahora += 899; $assert($flujo->obtenerResumen(41, $c['token'])['placa'] === 'OTRA');
+    $datos = $valido(); $datos['placa'] = 'O-12345-A'; $datos['numero_economico'] = 'OTRO';
+    $c = $flujo->preparar(41, $datos); $ahora += 899; $assert($flujo->obtenerResumen(41, $c['token'])['placa'] === 'O-12345-A');
     $ahora++; $errorEsperado(fn () => $flujo->confirmar(41, $c['token']), 409);
     $tokens = []; for ($i = 0; $i < 6; $i++) { $tokens[] = $flujo->preparar(41, $datos)['token']; }
     $errorEsperado(fn () => $flujo->obtenerResumen(41, $tokens[0]), 409);
-    $assert($flujo->obtenerResumen(41, $tokens[5])['placa'] === 'OTRA');
+    $assert($flujo->obtenerResumen(41, $tokens[5])['placa'] === 'O-12345-A');
     $errorEsperado(fn () => $flujo->preparar(0, $datos), 403);
 
     $caso = 'revalidación final y no reintentar confirmación fallida';

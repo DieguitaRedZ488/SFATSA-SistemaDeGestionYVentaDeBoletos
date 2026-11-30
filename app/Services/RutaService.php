@@ -28,7 +28,7 @@ final class RutaService extends ServicioHU04
     {
         $this->campos($datos, ['codigo', 'nombre', 'origen', 'destino', 'intermedias', 'id_tipo_servicio']);
         $codigo = $this->texto($datos['codigo'] ?? null, 'codigo', 30, false, true);
-        $nombre = $this->texto($datos['nombre'] ?? null, 'nombre', 120);
+        $nombre = $this->texto($datos['nombre'] ?? null, 'nombre', 120, false, false, true);
         try { $id_tipo_servicio = self::id($datos['id_tipo_servicio'] ?? null, 255); }
         catch (ErrorGestionHU04) { throw static::error(['id_tipo_servicio' => 'Seleccione un tipo de servicio válido y activo.']); }
         try {

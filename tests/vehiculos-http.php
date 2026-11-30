@@ -80,7 +80,7 @@ $crear = static function (?int $idActor = 41) use (&$checks): array {
     return [$controlador, $vehiculos, $usuarios, $csrf, $store, $fabrica, $vistas];
 };
 $valido = static fn (): array => [
-    'numero_economico' => ' eco-21 ', 'placa' => ' a-00021-a ',
+    'numero_economico' => ' eco-21 ', 'placa' => 'a-00021-a',
     'descripcion' => ' Autobús sintético ', 'capacidad' => '25',
 ];
 $respuestaError = static function (Respuesta $respuesta, int $estado, string $noDebeContener) use ($assert): void {

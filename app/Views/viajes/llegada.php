@@ -1,0 +1,7 @@
+<?php
+$titulo='Registrar llegada';$descripcion='Confirme la finalización del recorrido.';$moduloGestion='viajes';require dirname(__DIR__).'/partials/gestion-inicio.php';
+?>
+<div class="operation-back"><a class="btn button button--secondary" href="/?ruta=viajes"><?= $icono('arrow-right') ?> Volver a viajes</a></div>
+<?php require dirname(__DIR__).'/partials/viaje-datos.php';?>
+<section class="confirm-card" data-simple-confirm aria-labelledby="confirmar-title"><span class="confirm-icon"><?= $icono('check-circle') ?></span><h2 id="confirmar-title">¿Confirma la llegada de este viaje?</h2><p>Se registrará la hora del servidor en Ciudad de México y el viaje quedará finalizado. El vehículo y conductor estarán disponibles para otro recorrido. La llegada solo puede registrarse una vez.</p><form method="post" action="/?ruta=viajes.llegada&amp;id=<?= (int)$viaje['id_viaje'] ?>"><input type="hidden" name="csrf" value="<?= $escapar($token) ?>"><input type="hidden" name="confirmacion" value="1"><div class="confirm-actions"><a class="btn button button--secondary" href="/?ruta=viajes"><?= $icono('x') ?> Cancelar</a><button class="btn button button--primary" type="submit"><?= $icono('check-circle') ?> Confirmar llegada</button></div></form></section>
+<?php require dirname(__DIR__).'/partials/gestion-fin.php';?>

@@ -60,7 +60,7 @@ function serviciosHU04(PDO $pdo): array
 {
     $ops = new OperacionAdministrativaService(new PdoGestionUsuarioRepository($pdo));
     $p = new PdoParadaRepository($pdo);
-    return [new RutaService(new PdoRutaRepository($pdo), $p, new PdoRutaParadaRepository($pdo), $ops),
+    return [new RutaService(new PdoRutaRepository($pdo), $p, new PdoRutaParadaRepository($pdo), $ops,new PdoTipoServicioRepository($pdo)),
         new ParadaService($p, $ops), new TipoServicioService(new PdoTipoServicioRepository($pdo), $ops)];
 }
 
@@ -91,7 +91,7 @@ try {
         echo "LISTO\n"; fflush(STDOUT);
         if (trim((string) fgets(STDIN)) !== 'INSERTAR') { throw new RuntimeException('Sin coordinación.'); }
         $pdo->beginTransaction(); echo "ESCRIBIENDO\n"; fflush(STDOUT);
-        try { $repo->insertar(['codigo' => 'CARRERA', 'nombre' => 'Competidor']); $pdo->commit(); echo "INSERTADO\n"; }
+        try { $repo->insertar(['codigo' => 'CARRERA', 'nombre' => 'Competidor','id_tipo_servicio'=>2]); $pdo->commit(); echo "INSERTADO\n"; }
         catch (PDOException $e) {
             $pdo->rollBack(); if ((int) ($e->errorInfo[1] ?? 0) !== 1062) { throw $e; }
             echo "DUPLICADO\n";
@@ -107,6 +107,10 @@ try {
         $admin->exec('CREATE DATABASE ' . $base . ' CHARACTER SET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci'); $baseCreada = true;
         $admin->exec('USE ' . $base); identidadEnsayo($admin, $config, true);
         foreach ($tablas[0] as $ddl) { $admin->exec($ddl); }
+        // Construcción del fixture con el contrato 004/005 ya vigente. No ejecuta
+        // migraciones ni conecta a la base operativa.
+        $admin->exec('ALTER TABLE ruta ADD id_tipo_servicio TINYINT UNSIGNED NOT NULL,ADD KEY fk_ruta_tipo_servicio(id_tipo_servicio),ADD CONSTRAINT fk_ruta_tipo_servicio FOREIGN KEY(id_tipo_servicio) REFERENCES tipo_servicio(id_tipo_servicio) ON DELETE RESTRICT ON UPDATE RESTRICT');
+        $admin->exec("ALTER TABLE parada ADD nombre_normalizado VARCHAR(360) GENERATED ALWAYS AS (UPPER(TRIM(REGEXP_REPLACE(nombre,'[[:space:]]+',' ')))) PERSISTENT,ADD UNIQUE KEY nombre(nombre_normalizado)");
         $definiciones = static function () use ($admin): array {
             $ddl = [];
             foreach ($admin->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $tabla) {
@@ -133,7 +137,8 @@ try {
         $caso = 'paradas y tipos: normalización, edición y estado';
         for ($i = 1; $i <= 52; $i++) { $assert($p->registrar(1, ['nombre' => 'Parada ' . $i]) === $i); }
         $idP = $p->registrar(1, ['nombre' => ' Terminal ', 'referencia' => ' Centro ']);
-        $idP2 = $p->registrar(1, ['nombre' => 'Terminal']);
+        $rechazo(fn()=>$p->registrar(1,['nombre'=>'Terminal']),409,'nombre');
+        $idP2 = $p->registrar(1, ['nombre' => 'Terminal Sur']);
         $assert($idP !== $idP2 && count($p->listar('terminal')['paradas']) === 2);
         $assert($p->obtener($idP)['referencia'] === 'Centro' && $p->obtener($idP2)['referencia'] === null);
         $s = $t->registrar(1, ['nombre' => ' Turístico ']); $assert((int) $t->obtener($s)['controla_capacidad'] === 1);
@@ -143,10 +148,11 @@ try {
             $t->cambiarEstado(1, $id, 0, $t->obtener($id)['version'], '1');
             $assert($t->obtener($id)['controla_capacidad'] === $antes['controla_capacidad']);
             $t->cambiarEstado(1, $id, 1, $t->obtener($id)['version'], '1');
+            $t->modificar(1,$id,['nombre'=>$antes['nombre']],$t->obtener($id)['version']);
         }
         $grupos[] = $caso;
-        $caso = 'recorridos mínimo, intermedio y 50 puntos';
-        $alta = ['codigo' => ' ruta-á ', 'nombre' => ' Ruta sintética ', 'origen' => 1, 'destino' => 2];
+        $caso = 'recorridos mínimo, intermedio y cinco puntos';
+        $alta = ['codigo' => ' ruta-á ', 'nombre' => ' Ruta sintética ', 'origen' => 1, 'destino' => 2,'id_tipo_servicio'=>2];
         $antes = (int) $pdo->query('SELECT COUNT(*) FROM ruta')->fetchColumn(); $r->prepararRegistro($alta);
         $assert((int) $pdo->query('SELECT COUNT(*) FROM ruta')->fetchColumn() === $antes);
         $id = $r->registrar(1, $alta, '1'); $assert($r->obtener($id)['codigo'] === 'RUTA-Á' && (int) $r->obtener($id)['activa'] === 1);
@@ -155,11 +161,14 @@ try {
         $assert(count($r->listar('RUTA-a')['rutas']) === 1 && count($r->listar('%')['rutas']) === 0);
         $idMedio = $r->registrar(1, array_replace($alta, ['codigo' => 'INTERMEDIA', 'intermedias' => [4, 3]]), '1');
         $assert(array_map('intval', array_column($r->obtener($idMedio)['paradas'], 'id_parada')) === [1, 4, 3, 2]);
-        $id50 = $r->registrar(1, array_replace($alta, ['codigo' => 'CINCUENTA', 'destino' => 50, 'intermedias' => range(2, 49)]), '1');
-        $filas = $r->obtener($id50)['paradas'];
-        $assert(array_map('intval', array_column($filas, 'orden')) === range(1, 50));
-        $assert(array_column($filas, 'distancia_acumulada_km') === array_fill(0, 50, null));
-        $rechazo(fn () => $r->registrar(1, array_replace($alta, ['codigo' => '51', 'destino' => 51, 'intermedias' => range(2, 50)]), '1'), 422);
+        $id5 = $r->registrar(1, array_replace($alta, ['codigo' => 'CINCO', 'destino' => 5, 'intermedias' => range(2, 4)]), '1');
+        $filas = $r->obtener($id5)['paradas'];
+        $assert(array_map('intval', array_column($filas, 'orden')) === range(1, 5));
+        $assert(array_column($filas, 'distancia_acumulada_km') === array_fill(0, 5, null));
+        $rechazo(fn () => $r->registrar(1, array_replace($alta, ['codigo' => 'SEIS', 'destino' => 6, 'intermedias' => range(2, 5)]), '1'), 422);
+        $directo=array_replace($alta,['codigo'=>'DIRECTO','id_tipo_servicio'=>1]);$idDirecto=$r->registrar(1,$directo,'1');$assert(count($r->obtener($idDirecto)['paradas'])===2);
+        $rechazo(fn()=>$r->registrar(1,array_replace($directo,['codigo'=>'DIRECTO-INVALIDO','intermedias'=>[3]]),'1'),422);
+        $sinTipo=$alta;unset($sinTipo['id_tipo_servicio']);$rechazo(fn()=>$r->prepararRegistro($sinTipo),422,'id_tipo_servicio');
         foreach ([['destino' => 1], ['destino' => 999], ['intermedias' => [2]], ['intermedias' => [3, 3]]] as $cambio) {
             $rechazo(fn () => $r->registrar(1, array_replace($alta, ['codigo' => 'INVALIDA'], $cambio), '1'), 422);
         }
@@ -172,7 +181,7 @@ try {
         $rechazo(fn () => $r->registrar(1, array_replace($alta, ['codigo' => 'INACTIVA']), '1'), 422);
         $actual = $rp->listarPorRutaOrdenado($id);
         $assert(array_column($historico, 'id_ruta_parada') === array_column($actual, 'id_ruta_parada'));
-        $assert((int) $actual[0]['activo'] === 0 && $actual[0]['nombre'] === 'Nombre actualizado');
+        $assert((int) $actual[0]['activo'] === 0 && $actual[0]['nombre'] === 'NOMBRE ACTUALIZADO');
         $p->cambiarEstado(1, 1, 1, $p->obtener(1)['version'], '1');
         $antes = $rp->listarPorRutaOrdenado($id); $version = $r->obtener($id)['version'];
         $rOtra->cambiarEstado(1, $id, 0, $version, '1');
@@ -189,8 +198,12 @@ try {
             public function __construct(private PdoRutaParadaRepository $base) {}
             public function insertarPuntos(int $idRuta, array $idsParadas): void { $this->base->insertarPuntos($idRuta, array_slice($idsParadas, 0, 2)); throw new RuntimeException('FALLO_SINTETICO'); }
             public function listarPorRutaOrdenado(int $idRuta): array { return $this->base->listarPorRutaOrdenado($idRuta); }
+            public function dependenciasVerificadas():bool{return $this->base->dependenciasVerificadas();}
+            public function bloquearPorRuta(int $idRuta):array{return $this->base->bloquearPorRuta($idRuta);}
+            public function tieneTarifasPorRuta(int $idRuta):bool{return $this->base->tieneTarifasPorRuta($idRuta);}
+            public function eliminarPorRuta(int $idRuta):void{$this->base->eliminarPorRuta($idRuta);}
         };
-        $conFallo = new RutaService($repo, new PdoParadaRepository($pdo), $fallo, new OperacionAdministrativaService(new PdoGestionUsuarioRepository($pdo)));
+        $conFallo = new RutaService($repo, new PdoParadaRepository($pdo), $fallo, new OperacionAdministrativaService(new PdoGestionUsuarioRepository($pdo)),new PdoTipoServicioRepository($pdo));
         $rechazo(fn () => $conFallo->registrar(1, array_replace($alta, ['codigo' => 'ROLLBACK', 'intermedias' => [3]]), '1'), 503);
         $assert($foto() === $antes && !$pdo->inTransaction());
         $pdo->beginTransaction();
@@ -201,9 +214,9 @@ try {
             $sqlRechazado(fn () => $pdo->exec('INSERT INTO ruta_parada(id_ruta,id_parada,orden,distancia_acumulada_km) VALUES' . $valores), [1062, 4025]);
         }
         $sqlRechazado(fn () => $pdo->exec('DELETE FROM parada WHERE id_parada=1'), [1451]);
-        $sqlRechazado(fn () => $pdo->exec("INSERT INTO ruta(codigo,nombre) VALUES('" . str_repeat('X', 31) . "','Larga')"), [1406]);
+        $sqlRechazado(fn () => $pdo->exec("INSERT INTO ruta(codigo,nombre,id_tipo_servicio) VALUES('" . str_repeat('X', 31) . "','Larga',2)"), [1406]);
         $sqlRechazado(fn () => $pdo->exec("INSERT INTO tipo_servicio(nombre,controla_capacidad) VALUES('TURÍSTICO',1)"), [1062]);
-        foreach ([fn () => $repo->insertar(['codigo' => 'SIN_TX', 'nombre' => 'Sin TX']), fn () => $rp->insertarPuntos($id, [1, 2]), fn () => (new PdoParadaRepository($pdo))->buscar(1, true)] as $accion) {
+        foreach ([fn () => $repo->insertar(['codigo' => 'SIN_TX', 'nombre' => 'Sin TX','id_tipo_servicio'=>2]), fn () => $rp->insertarPuntos($id, [1, 2]), fn () => (new PdoParadaRepository($pdo))->buscar(1, true)] as $accion) {
             try { $accion(); throw new LogicException('Faltó guarda TX'); } catch (RuntimeException $e) { $assert(!$e instanceof LogicException && !$e instanceof PDOException); }
         }
         $grupos[] = $caso;
@@ -223,7 +236,7 @@ try {
         stream_set_timeout($pipes[1], 10); stream_set_timeout($pipes[2], 10);
         fwrite($pipes[0], json_encode($config, JSON_THROW_ON_ERROR) . "\n"); fflush($pipes[0]);
         $assert(trim((string) fgets($pipes[1])) === 'LISTO'); $assert(!$repo->existeCodigo('CARRERA'));
-        $pdo->beginTransaction(); $repo->insertar(['codigo' => 'CARRERA', 'nombre' => 'Ganador']);
+        $pdo->beginTransaction(); $repo->insertar(['codigo' => 'CARRERA', 'nombre' => 'Ganador','id_tipo_servicio'=>2]);
         fwrite($pipes[0], "INSERTAR\n"); fflush($pipes[0]); fclose($pipes[0]);
         $assert(trim((string) fgets($pipes[1])) === 'ESCRIBIENDO');
         $esperando = false; $limite = microtime(true) + 2;
@@ -242,13 +255,18 @@ try {
             public function actualizar(int $idRuta, array $datos): void { $this->base->actualizar($idRuta, $datos); }
             public function insertar(array $datos): int {
                 $this->conexion->beginTransaction();
-                try { $this->externo->insertar($datos); $this->conexion->commit(); }
+                // Tipo distinto para que la FK no espere la fila de tipo bloqueada
+                // por el servicio; se compite por el mismo código UNIQUE.
+                try { $this->externo->insertar(array_replace($datos,['id_tipo_servicio'=>1])); $this->conexion->commit(); }
                 catch (Throwable $e) { $this->conexion->rollBack(); throw $e; }
                 return $this->base->insertar($datos);
             }
             public function cambiarEstado(int $idRuta, int $nuevo, int $anterior): void { $this->base->cambiarEstado($idRuta, $nuevo, $anterior); }
+            public function dependenciasVerificadas():bool{return $this->base->dependenciasVerificadas();}
+            public function tieneViajes(int $idRuta):bool{return $this->base->tieneViajes($idRuta);}
+            public function eliminar(int $idRuta):void{$this->base->eliminar($idRuta);}
         };
-        $conCarrera = new RutaService($competencia, new PdoParadaRepository($pdo), $rp, new OperacionAdministrativaService(new PdoGestionUsuarioRepository($pdo)));
+        $conCarrera = new RutaService($competencia, new PdoParadaRepository($pdo), $rp, new OperacionAdministrativaService(new PdoGestionUsuarioRepository($pdo)),new PdoTipoServicioRepository($pdo));
         $cuentaAsociaciones = (int) $pdo->query('SELECT COUNT(*) FROM ruta_parada')->fetchColumn();
         $rechazo(fn () => $conCarrera->registrar(1, array_replace($alta, ['codigo' => 'RACE-SERVICIO']), '1'), 409, 'codigo');
         $assert(count($repo->listar('RACE-SERVICIO')) === 1 && (int) $pdo->query('SELECT COUNT(*) FROM ruta_parada')->fetchColumn() === $cuentaAsociaciones);
@@ -270,7 +288,7 @@ try {
         $rechazo(fn () => $tipoCarrera->registrar(1, ['nombre' => 'Servicio en carrera']), 409, 'nombre');
         $assert(count($t->listar('Servicio en carrera')['tipos_servicio']) === 1);
         // PDO ajena sin transacción: rechaza antes de escribir; no confirma escrituras parciales.
-        $malConectada = new RutaService($repo, new PdoParadaRepository($otra), $rp, new OperacionAdministrativaService(new PdoGestionUsuarioRepository($pdo)));
+        $malConectada = new RutaService($repo, new PdoParadaRepository($otra), $rp, new OperacionAdministrativaService(new PdoGestionUsuarioRepository($pdo)),new PdoTipoServicioRepository($pdo));
         $rechazo(fn () => $malConectada->registrar(1, array_replace($alta, ['codigo' => 'PDO-AJENA']), '1'), 503);
         $assert(!$repo->existeCodigo('PDO-AJENA') && !$pdo->inTransaction() && !$otra->inTransaction());
         $grupos[] = $caso;

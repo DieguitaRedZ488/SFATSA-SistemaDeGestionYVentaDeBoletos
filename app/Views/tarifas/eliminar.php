@@ -1,0 +1,9 @@
+<?php
+$titulo='Eliminar tarifa';$descripcion='Revise el registro antes de confirmar. Las tarifas utilizadas están protegidas.';$moduloGestion='tarifas';
+require dirname(__DIR__).'/partials/gestion-inicio.php';require dirname(__DIR__).'/partials/operacion-formatos.php';
+?>
+<div class="operation-back"><a class="btn button button--secondary" href="/?ruta=tarifas"><?= $icono('arrow-right') ?> Volver a tarifas</a></div>
+<section class="details-card"><span class="eyebrow">TARIFA SELECCIONADA</span><h2>Tarifa #<?= (int)$tarifa['id_tarifa'] ?> · <?= $escapar($importeMxn($tarifa['importe'])) ?></h2><p class="field-help"><?= $escapar($fechaOperacion($tarifa['vigente_desde'])) ?> → <?= $escapar($tarifa['vigente_hasta']===null?'Sin fecha final':$fechaOperacion($tarifa['vigente_hasta'])) ?></p></section>
+<section class="confirm-card confirm-card--danger" data-simple-confirm aria-labelledby="confirmar-title"><span class="confirm-icon confirm-icon--danger"><?= $icono('trash') ?></span><h2 id="confirmar-title">¿Eliminar esta tarifa?</h2><p>Solo se eliminará si no tiene boletos ni otras dependencias. Se verificará nuevamente al confirmar. La eliminación es permanente y no elimina registros relacionados.</p>
+<form method="post" action="/?ruta=tarifas.eliminar&amp;id=<?= (int)$tarifa['id_tarifa'] ?>"><input type="hidden" name="csrf" value="<?= $escapar($token) ?>"><input type="hidden" name="version" value="<?= $escapar($tarifa['version']) ?>"><label class="delete-confirm"><input type="checkbox" name="confirmacion" value="1" required> Confirmo la eliminación de esta tarifa.</label><div class="confirm-actions"><a class="btn button button--secondary" href="/?ruta=tarifas"><?= $icono('x') ?> Cancelar</a><button class="btn button button--danger" type="submit"><?= $icono('trash') ?> Eliminar tarifa</button></div></form></section>
+<?php require dirname(__DIR__).'/partials/gestion-fin.php';?>

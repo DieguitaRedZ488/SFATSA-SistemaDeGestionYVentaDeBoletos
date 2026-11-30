@@ -31,15 +31,15 @@ function escenarioHU04(): array
     $datos = new DatosHU04Ficticios(); $usuarios = new GestionUsuariosFicticia();
     $admin = new AdministracionHU04Ficticia($usuarios, $datos); $ops = new OperacionAdministrativaService($admin);
     $p = new ParadasHU04Ficticias($datos);
-    return [$datos, new RutaService(new RutasHU04Ficticias($datos), $p, new AsociacionesHU04Ficticias($datos), $ops),
+    return [$datos, new RutaService(new RutasHU04Ficticias($datos), $p, new AsociacionesHU04Ficticias($datos), $ops, new TiposHU04Ficticios($datos)),
         new ParadaService($p, $ops), new TipoServicioService(new TiposHU04Ficticios($datos), $ops), $admin, $usuarios];
 }
-$alta = ['codigo' => '  ru-01  ', 'nombre' => '  Ruta de Prueba  ', 'origen' => '1', 'destino' => 2];
+$alta = ['codigo' => '  ru-01  ', 'nombre' => '  Ruta de Prueba  ', 'origen' => '1', 'destino' => 2, 'id_tipo_servicio'=>2];
 
 try {
     [$d, $r, $p, $t, $a, $u] = escenarioHU04();
     $previo = $d->foto(); $normal = $r->prepararRegistro($alta);
-    verificarHU04($normal['codigo'] === 'RU-01' && $normal['nombre'] === 'Ruta de Prueba', 'Normalización');
+    verificarHU04($normal['codigo'] === 'RU-01' && $normal['nombre'] === 'RUTA DE PRUEBA', 'Normalización');
     verificarHU04($previo === $d->foto() && $u->eventos === [], 'Revisar/cancelar no escribe ni inicia transacción');
     foreach ([null, '', 1, true, '0'] as $confirmacion) { errorHU04(fn () => $r->registrar(41, $alta, $confirmacion), 422); }
     $id = $r->registrar(41, $normal, '1'); $ruta = $r->obtener($id);
@@ -70,15 +70,18 @@ try {
         errorHU04(fn () => $r->registrar(41, array_replace($alta, ['codigo' => 'OTRA'], $cambio), '1'), 422);
     }
     [$d, $r, $p, $t, $a, $u] = escenarioHU04();
-    $cincuenta = array_replace($alta, ['destino' => 50, 'intermedias' => range(2, 49)]);
-    $id = $r->registrar(41, $cincuenta, '1'); $filas = $r->obtener($id)['paradas'];
-    verificarHU04(array_column($filas, 'id_parada') === range(1, 50) && array_column($filas, 'orden') === range(1, 50), '50 puntos ordenados');
-    errorHU04(fn () => $r->registrar(41, array_replace($cincuenta, ['codigo' => 'OTRA', 'destino' => 51, 'intermedias' => range(2, 50)]), '1'), 422);
+    $cinco = array_replace($alta, ['destino' => 5, 'intermedias' => range(2, 4)]);
+    $id = $r->registrar(41, $cinco, '1'); $filas = $r->obtener($id)['paradas'];
+    verificarHU04(array_column($filas, 'id_parada') === range(1, 5) && array_column($filas, 'orden') === range(1, 5), 'Cinco puntos ordenados: tres intermedias');
+    errorHU04(fn () => $r->registrar(41, array_replace($cinco, ['codigo' => 'OTRA', 'destino' => 6, 'intermedias' => range(2, 5)]), '1'), 422);
+    $directo=array_replace($alta,['codigo'=>'DIRECTO-PREVIO','id_tipo_servicio'=>1]);verificarHU04($r->prepararRegistro($directo)['intermedias']===[],'Directo admite dos extremos');
+    errorHU04(fn () => $r->prepararRegistro(array_replace($directo,['intermedias'=>[3]])),422);
+    $sinTipo=$alta;unset($sinTipo['id_tipo_servicio']);errorHU04(fn () => $r->prepararRegistro($sinTipo),422);
     // Cada posición de inserción puede fallar; ninguna deja ruta ni asociaciones parciales.
-    for ($fallo = 1; $fallo <= 50; $fallo++) {
+    for ($fallo = 1; $fallo <= 5; $fallo++) {
         [$datos, $servicio, , , $admin, $usuarios] = escenarioHU04(); $foto = $datos->foto();
         $datos->fallar = 'asociacion:' . $fallo;
-        errorHU04(fn () => $servicio->registrar(41, $cincuenta, '1'), 503);
+        errorHU04(fn () => $servicio->registrar(41, $cinco, '1'), 503);
         verificarHU04($datos->foto() === $foto && !$admin->enTransaccion(), 'Rollback completo en punto ' . $fallo);
     }
     [$d, $r, $p, $t, $a, $u] = escenarioHU04();
@@ -100,14 +103,15 @@ try {
     $a->iniciarTransaccion(); errorHU04(fn () => $p->registrar(41, ['nombre' => 'Anidada']), 503);
     verificarHU04($a->enTransaccion(), 'No revierte transacción ajena'); $a->revertirTransaccion();
 
-    // Catálogo de paradas: nombres repetidos, edición descriptiva e historia intacta.
+    // Catálogo de paradas: duplicados rechazados, edición descriptiva e historia intacta.
     [$d, $r, $p, $t, $a, $u] = escenarioHU04(); $idRuta = $r->registrar(41, $alta, '1');
     $id = $p->registrar(41, ['nombre' => '  Terminal  ', 'referencia' => '  Centro  ']);
-    $otro = $p->registrar(41, ['nombre' => 'Terminal']);
-    verificarHU04($id !== $otro && $p->obtener($id)['referencia'] === 'Centro' && $p->obtener($otro)['referencia'] === null, 'Nombres duplicados y referencia opcional');
+    errorHU04(fn () => $p->registrar(41, ['nombre' => 'Terminal']),409);
+    $otro = $p->registrar(41, ['nombre' => 'Terminal Sur']);
+    verificarHU04($id !== $otro && $p->obtener($id)['referencia'] === 'Centro' && $p->obtener($otro)['referencia'] === null, 'Nombres distintos y referencia opcional');
     $antes = $p->obtener(1); $asociaciones = $d->asociaciones;
     $p->modificar(41, 1, ['nombre' => 'Nuevo nombre', 'referencia' => ''], $antes['version']);
-    verificarHU04($p->obtener(1)['nombre'] === 'Nuevo nombre' && $d->asociaciones === $asociaciones, 'Edición conserva identidad y asociaciones');
+    verificarHU04($p->obtener(1)['nombre'] === 'NUEVO NOMBRE' && $d->asociaciones === $asociaciones, 'Edición conserva identidad y asociaciones');
     errorHU04(fn () => $p->modificar(41, 1, ['nombre' => 'Obsoleto'], $antes['version']), 409);
     $p->cambiarEstado(41, 1, 0, $p->obtener(1)['version'], '1');
     verificarHU04($d->asociaciones === $asociaciones && $r->obtener($idRuta)['paradas'][0]['activo'] === 0, 'Parada inactiva conserva historia');

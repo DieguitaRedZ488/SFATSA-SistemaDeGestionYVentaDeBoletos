@@ -67,7 +67,8 @@ function servicioEnsayo(PDO $pdo): VehiculoService
 
 function datosEnsayo(string $sufijo): array
 {
-    return ['numero_economico' => 'ECO-' . $sufijo, 'placa' => 'A-' . $sufijo . '-A',
+    $grupo=ctype_digit($sufijo)?str_pad($sufijo,5,'0',STR_PAD_LEFT):strtoupper(substr(hash('sha256',$sufijo),0,5));
+    return ['numero_economico' => 'ECO-' . $sufijo, 'placa' => 'A-' . $grupo . '-A',
         'descripcion' => 'Autobús sintético', 'capacidad' => 25, 'estado' => 'ACTIVO'];
 }
 
@@ -158,7 +159,8 @@ try {
     $grupos[] = $caso;
 
     $caso = 'alta, normalización y collation real';
-    $datos = datosEnsayo('100'); $datos['placa'] = ' a-00100-a '; $datos['numero_economico'] = ' écó-100 '; unset($datos['estado']);
+    $datos = datosEnsayo('100'); $datos['placa'] = 'a-00100-a'; $datos['numero_economico'] = ' écó-100 '; unset($datos['estado']);
+    $rechazo(fn()=>$servicio->prepararRegistro(array_replace($datos,['placa'=>' a-00100-a '])),422,'placa');
     $normalizados = $servicio->prepararRegistro($datos);
     $assert($repo->listar('') === [] && !$pdo->inTransaction());
     $servicio->registrar(1, $datos, '1'); $fila = $repo->listar('')[0]; $id = (int) $fila['id_vehiculo'];
@@ -190,9 +192,9 @@ try {
     $rechazo(fn () => $servicio->cambiarEstado(1, $id, 'INACTIVO', '1'), 409);
     $servicio->cambiarEstado(1, $id, 'ACTIVO', '1'); $assert($repo->buscar($id)['estado'] === 'ACTIVO');
     $pdo->beginTransaction(); $repo->insertar(datosEnsayo('ROLLBACK')); $pdo->rollBack();
-    $assert(!$repo->existePlaca('A-ROLLBACK-A'));
+    $assert(!$repo->existePlaca(datosEnsayo('ROLLBACK')['placa']));
     $rechazo(fn () => $servicio->registrar(2, datosEnsayo('DENEGADO'), '1'), 403);
-    $assert(!$repo->existePlaca('A-DENEGADO-A') && !$pdo->inTransaction());
+    $assert(!$repo->existePlaca(datosEnsayo('DENEGADO')['placa']) && !$pdo->inTransaction());
     $grupos[] = $caso;
 
     $caso = 'restricciones CHECK, ENUM, límites y FK';
@@ -204,12 +206,14 @@ try {
     $mal = datosEnsayo('MAL'); $mal['placa'] = str_repeat('A', 21); $rechazoSql(fn () => $repo->insertar($mal), [1406]);
     $mal = datosEnsayo('MAL'); $mal['numero_economico'] = str_repeat('A', 31); $rechazoSql(fn () => $repo->insertar($mal), [1406]);
     $mal = datosEnsayo('MAL'); $mal['descripcion'] = str_repeat('á', 101); $rechazoSql(fn () => $repo->insertar($mal), [1406]);
-    $limite = datosEnsayo('LIMITE'); $limite['placa'] = str_repeat('A', 20); $limite['numero_economico'] = str_repeat('É', 30);
+    $limite = datosEnsayo('LIMITE'); $limite['numero_economico'] = str_repeat('É', 30);
     $limite['descripcion'] = str_repeat('á', 100); $limite['capacidad'] = 30; $servicio->registrar(1, $limite, '1');
     $assert(count($repo->listar(str_repeat('É', 30))) === 1);
     $limiteLeido = $repo->listar(str_repeat('É', 30))[0];
     $assert($limiteLeido['placa'] === $limite['placa'] && $limiteLeido['numero_economico'] === $limite['numero_economico']
         && $limiteLeido['descripcion'] === $limite['descripcion'] && (int) $limiteLeido['capacidad'] === 30);
+    $limiteSql=datosEnsayo('LIMITE-SQL');$limiteSql['placa']=str_repeat('A',20);$repo->insertar($limiteSql);
+    $assert($repo->existePlaca($limiteSql['placa']));$rechazo(fn()=>$servicio->registrar(1,$limiteSql,'1'),422,'placa');
     $assert((int) $pdo->query("SELECT COUNT(*) FROM vehiculo WHERE estado NOT IN ('ACTIVO','INACTIVO') OR capacidad<=0")->fetchColumn() === 0);
     $mal = datosEnsayo('NULL'); $mal['descripcion'] = null; $repo->insertar($mal); // SQL nullable, aplicación obligatoria.
     $rechazo(fn () => $servicio->registrar(1, $mal, '1'), 422, 'descripcion');
@@ -230,15 +234,15 @@ try {
     // El bloqueo de rol de S1 también impide escrituras administrativas simultáneas.
     $pdo->beginTransaction(); (new PdoGestionUsuarioRepository($pdo))->bloquearAdministracion();
     $rechazo(fn () => servicioEnsayo($otra)->registrar(1, datosEnsayo('BLOQUEADO'), '1'), 503);
-    $assert(!$otra->inTransaction() && !$repo->existePlaca('A-BLOQUEADO-A'));
+    $assert(!$otra->inTransaction() && !$repo->existePlaca(datosEnsayo('BLOQUEADO')['placa']));
     $pdo->rollBack(); servicioEnsayo($otra)->registrar(1, datosEnsayo('BLOQUEADO'), '1');
-    $assert($repo->existePlaca('A-BLOQUEADO-A'));
+    $assert($repo->existePlaca(datosEnsayo('BLOQUEADO')['placa']));
     $grupos[] = $caso;
 
     $caso = 'carreras UNIQUE con procesos y conexiones independientes';
     foreach (['placa', 'numero_economico'] as $campo) {
         $a = datosEnsayo('CARRERA' . ($campo === 'placa' ? 'P' : 'E'));
-        $b = $a; $b[$campo === 'placa' ? 'numero_economico' : 'placa'] = 'OTRO-' . ($campo === 'placa' ? 'P' : 'E');
+        $b = $a; $b[$campo === 'placa' ? 'numero_economico' : 'placa'] = $campo==='placa'?'OTRO-P':datosEnsayo('OTRO-E')['placa'];
         $tuberias = [];
         $hijo = proc_open([PHP_BINARY, __FILE__, '--trabajador'], [['pipe','r'],['pipe','w'],['pipe','w']], $tuberias);
         if (!is_resource($hijo)) { throw new RuntimeException('No se pudo iniciar trabajador.'); }
@@ -272,7 +276,7 @@ try {
     $caso = 'error 1062 real tras precomprobación del servicio';
     foreach (['placa', 'numero_economico'] as $campo) {
         $datos = datosEnsayo($campo === 'placa' ? 'RACESP' : 'RACESE');
-        $externos = $datos; $externos[$campo === 'placa' ? 'numero_economico' : 'placa'] = 'EXTERNO-' . ($campo === 'placa' ? 'P' : 'E');
+        $externos = $datos; $externos[$campo === 'placa' ? 'numero_economico' : 'placa'] = $campo==='placa'?'EXTERNO-P':datosEnsayo('EXTERNO-E')['placa'];
         // Simular escritor externo ENTRE precomprobación e INSERT con una segunda PDO real.
         $competencia = new class($repo, $repoOtra, $externos) implements \SFATSA\Repositories\VehiculoRepository {
             public function __construct(private PdoVehiculoRepository $base, private PdoVehiculoRepository $externo, private array $datos) {}
@@ -283,6 +287,10 @@ try {
             public function insertar(array $datos): void { $this->externo->insertar($this->datos); $this->base->insertar($datos); }
             public function actualizar(int $id, array $datos): void { $this->base->actualizar($id, $datos); }
             public function cambiarEstado(int $id, string $nuevo, string $anterior): void { $this->base->cambiarEstado($id, $nuevo, $anterior); }
+            public function dependenciasVerificadas(): bool{return $this->base->dependenciasVerificadas();}
+            public function tieneViajes(int $id): bool{return $this->base->tieneViajes($id);}
+            public function tieneMantenimientos(int $id): bool{return $this->base->tieneMantenimientos($id);}
+            public function eliminar(int $id): void{$this->base->eliminar($id);}
         };
         $conCarrera = new VehiculoService($competencia, new OperacionAdministrativaService(new PdoGestionUsuarioRepository($pdo)));
         $rechazo(fn () => $conCarrera->registrar(1, $datos, '1'), 409, $campo);

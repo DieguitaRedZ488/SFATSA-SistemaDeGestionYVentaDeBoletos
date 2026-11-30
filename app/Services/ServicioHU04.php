@@ -33,13 +33,14 @@ abstract class ServicioHU04
         return (int) $valor;
     }
 
-    protected function texto(mixed $valor, string $campo, int $limite, bool $opcional = false, bool $mayusculas = false): ?string
+    protected function texto(mixed $valor, string $campo, int $limite, bool $opcional = false, bool $mayusculas = false, bool $normalizarNombre = false): ?string
     {
         if ($opcional && $valor === null) { return null; }
         if (!is_string($valor) || preg_match('//u', $valor) !== 1 || preg_match('/[\p{Cc}\p{Cf}]/u', $valor)) {
             throw static::error([$campo => 'Introduzca texto UTF-8 válido, sin caracteres de control.']);
         }
-        $valor = preg_replace('/\A[\s\p{Z}]+|[\s\p{Z}]+\z/u', '', $valor) ?? '';
+        $valor = $normalizarNombre ? NormalizacionNombres::convertir($valor)
+            : (preg_replace('/\A[\s\p{Z}]+|[\s\p{Z}]+\z/u', '', $valor) ?? '');
         if ($valor === '') {
             if ($opcional) { return null; }
             throw static::error([$campo => 'Este campo es obligatorio.']);

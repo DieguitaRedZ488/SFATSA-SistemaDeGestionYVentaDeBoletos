@@ -1,0 +1,88 @@
+/* Extensiones exclusivas de Tarifas/Viajes sobre los componentes compartidos. */
+.operation-back { margin: 0 0 20px; }
+.operation-back .sfatsa-icon { transform: rotate(180deg); }
+.operation-intro { margin: 0; color: var(--sfatsa-muted); font-size: 13px; }
+.operation-filters { max-width: none; margin-bottom: 24px; }
+.operation-filters .form-card__body { padding-block: 22px; }
+.operation-filters .form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.operation-filters .form-card__footer { padding-block: 14px; }
+.operation-form .field, .operation-filters .field { min-width: 0; }
+.operation-form select, .operation-filters select { width: 100%; min-width: 0; text-overflow: ellipsis; font-size: 13px; }
+.operation-form .service-information input { color: var(--sfatsa-ink); background: var(--sfatsa-surface-alt); font-weight: 650; cursor: default; }
+.operation-span { grid-column: 1 / -1; margin: 0; }
+.operation-selected { overflow-wrap: anywhere; line-height: 1.6; }
+.operation-selected:empty { display: none; }
+.operation-summary { padding: 14px 16px; border-radius: var(--sfatsa-radius-sm); background: var(--sfatsa-surface-raised); border: 1px solid var(--sfatsa-line); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.money-control { display: flex; align-items: center; gap: 10px; padding-inline: 14px; border: 1px solid var(--sfatsa-line); border-radius: var(--sfatsa-radius-sm); background: var(--sfatsa-surface-raised); }
+.money-control > span { flex: 0 0 auto; font-size: 12px; font-weight: 650; color: var(--sfatsa-muted); }
+.money-control > input { width: 0; flex: 1; border: 0; background: transparent; box-shadow: none; padding-inline: 0; }
+.money-control:focus-within { outline: 2px solid var(--sfatsa-focus); outline-offset: 2px; }
+.operation-date-note { display: flex; align-items: center; gap: 14px; color: var(--sfatsa-muted); font-size: 12px; line-height: 1.8; }
+.operation-date-note p { margin: 0; }
+.operation-clock-note { display: flex; align-items: flex-start; gap: 14px; margin: 24px 0; padding: 18px; background: var(--sfatsa-surface-raised); border: 1px solid var(--sfatsa-line); border-radius: var(--sfatsa-radius-md); font-size: 13px; }
+.operation-clock-note > svg { flex-shrink: 0; color: var(--sfatsa-wine); }
+.operation-clock-note p { margin: 6px 0 0; font-size: 12px; line-height: 1.7; color: var(--sfatsa-muted); }
+.operation-actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 160px; }
+.operation-actions .button { min-height: 38px; padding: 8px 11px; font-size: 11px; }
+.operation-actions .sfatsa-icon { width: 15px; height: 15px; }
+.button--danger-soft { color: var(--sfatsa-danger); border-color: var(--sfatsa-danger-border); background: var(--sfatsa-danger-soft); }
+.button--danger-soft:hover { color: var(--sfatsa-on-dark); background: var(--sfatsa-danger); border-color: var(--sfatsa-danger); }
+.operation-money { font-variant-numeric: tabular-nums; font-weight: 650; white-space: nowrap; }
+.operation-muted { color: var(--sfatsa-muted); font-size: 11px; }
+.status--programada { color: #245280; background: #E6EFF9; border-color: #AEC7E0; }
+.status--vigente { color: var(--sfatsa-success); background: var(--sfatsa-success-soft); border-color: var(--sfatsa-success-border); }
+.status--vencida, .status--neutro { color: #575357; background: #E8E5E5; border-color: #C8C2C4; }
+.status > .sfatsa-icon { width: 14px; height: 14px; flex-shrink: 0; }
+.operation-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 18px; font-size: 12px; color: var(--sfatsa-muted); background: var(--sfatsa-surface-raised); }
+.operation-pagination nav { display: flex; gap: 10px; }
+.operation-pagination .button { padding-block: 9px; font-size: 12px; }
+.operation-segments { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; background: var(--sfatsa-surface); border: 1px solid var(--sfatsa-line); border-radius: var(--sfatsa-radius-md); }
+.operation-segment { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px; color: var(--sfatsa-muted); border: 1px solid transparent; border-radius: var(--sfatsa-radius-sm); font-size: 12px; font-weight: 650; text-decoration: none; }
+.operation-segment.active { color: var(--sfatsa-on-dark); background: var(--sfatsa-wine); border-color: var(--sfatsa-wine); }
+.operation-segment:not(.active):hover { color: var(--sfatsa-ink); background: var(--sfatsa-surface-alt); }
+.operation-segment .sfatsa-icon { width: 17px; height: 17px; }
+.operation-detail-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+.operation-detail-heading h2 { margin-top: 8px; }
+.operation-timeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--sfatsa-line); }
+.operation-timeline > div { display: flex; gap: 14px; }
+.operation-timeline .module-icon { flex-shrink: 0; }
+.operation-timeline h3 { margin: 0 0 10px; }
+.operation-timeline strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+.operation-timeline p { margin: 8px 0 0; font-size: 12px; color: var(--sfatsa-muted); overflow-wrap: anywhere; }
+.operation-duration { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding-top: 22px; margin: 22px 0 0; border-top: 1px solid var(--sfatsa-line); font-size: 13px; }
+.operation-detail-actions { margin-top: 24px; }
+@media (max-width: 1100px) { .operation-filters .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+ .operation-filters .form-grid, .operation-timeline { grid-template-columns: minmax(0, 1fr); }
+ .operation-segments { width: 100%; }
+ .operation-segment { flex: 1; padding-inline: 8px; }
+ .operation-table .table-responsive { overflow: visible; }
+ .operation-table table, .operation-table tbody, .operation-table tr, .operation-table th, .operation-table td { display: block; width: 100%; min-width: 0; }
+ .operation-table thead { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+ .operation-table tbody tr { padding: 16px; border-bottom: 1px solid var(--sfatsa-line); }
+ .operation-table tbody td, .operation-table tbody th { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 12px; padding: 9px 0; border: 0; font-size: 12px; overflow-wrap: anywhere; background: transparent; white-space: normal; }
+ .operation-table tbody tr:nth-child(even), .operation-table tbody tr:nth-child(even) > * { background: var(--sfatsa-surface-raised); }
+ .operation-table tbody td::before, .operation-table tbody th::before { content: attr(data-label); color: var(--sfatsa-muted); font-weight: 500; }
+ .operation-table tbody td[data-label="Acciones"] { grid-template-columns: minmax(0, 1fr); padding-top: 16px; }
+ .operation-table tbody td[data-label="Acciones"]::before { display: none; }
+ .operation-actions { min-width: 0; }
+ .operation-actions .button { flex: 1; min-height: 44px; }
+ .operation-pagination { align-items: stretch; }
+ .operation-pagination nav { width: 100%; }
+ .operation-pagination nav .button { flex: 1; }
+}
+
+.tariff-batch { margin-top: 18px; }
+.tariff-batch fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.tariff-batch .form-grid { margin-top: 24px; }
+.tariff-pairs { max-height: 430px; overflow: auto; border: 1px solid var(--sfatsa-line); border-radius: var(--sfatsa-radius-md); }
+.tariff-pairs table { min-width: 0; table-layout: fixed; }
+.tariff-pairs th:first-child { width: 65px; }
+.tariff-pairs th:last-child { width: 180px; }
+.tariff-pairs th { position: sticky; top: 0; z-index: 1; }
+.tariff-pairs td { overflow-wrap: anywhere; }
+.tariff-pairs input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--sfatsa-wine); }
+.tariff-pairs details { margin-top: 6px; font-size: 11px; color: var(--sfatsa-muted); }
+.tariff-pairs details p { margin: 8px 0; }
+.tariff-pairs input:disabled { background: var(--sfatsa-surface-alt); opacity: .65; }
+@media (max-width: 767px) { .tariff-pairs th:first-child { width: 45px; } .tariff-pairs th:last-child { width: 115px; } .tariff-pairs td, .tariff-pairs th { padding: 10px 7px !important; font-size: 11px !important; } .tariff-pairs input[type=text] { padding: 10px 7px; font-size: 12px; } }
