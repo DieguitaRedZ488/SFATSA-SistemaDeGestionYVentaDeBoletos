@@ -1,6 +1,8 @@
 param(
     [string]$MariaDbBin = 'C:\Program Files\MariaDB 12.0\bin',
-    [string]$Php = 'C:\xampp\php\php.exe'
+    [string]$Php = 'C:\xampp\php\php.exe',
+    [ValidateSet('sprint03-mariadb.php','sprint03-final-minimo.php')]
+    [string]$Prueba = 'sprint03-mariadb.php'
 )
 $ErrorActionPreference = 'Stop'
 $testId = [guid]::NewGuid().ToString('N')
@@ -24,7 +26,7 @@ try {
     }
     if (-not $testReady) { throw 'El servidor de ensayo no respondió.' }
     $testConfig = @{ id = $testId; datadir = $testData; pipe = $testPipe } | ConvertTo-Json -Compress
-    $testConfig | & $Php (Join-Path $PSScriptRoot 'sprint03-mariadb.php')
+    $testConfig | & $Php (Join-Path $PSScriptRoot $Prueba)
     $testExit = $LASTEXITCODE
 } finally {
     if ($null -ne $testServer -and -not $testServer.HasExited) {

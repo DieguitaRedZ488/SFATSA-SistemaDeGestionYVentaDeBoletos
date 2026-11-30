@@ -10,5 +10,7 @@ interface TarifaRepository
     public function solapa(array $datos, ?int $excepto = null): bool;
     public function insertar(array $datos): int;
     public function actualizar(int $id, array $datos): void;
+    public function dependenciasVerificadas(): bool;
+    public function eliminar(int $id): bool;
     public function vigentes(int $tipo, int $origen, int $destino, string $instante): array;
 }

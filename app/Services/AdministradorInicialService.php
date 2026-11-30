@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SFATSA\Services;
 
+require_once __DIR__ . '/NormalizacionNombres.php';
+
 use SFATSA\Repositories\AdministradorInicialRepository;
 use Throwable;
 
@@ -37,13 +39,16 @@ final class AdministradorInicialService
         }
         foreach ($campos as $campo => $limite) {
             $valor = $identidad[$campo] ?? null;
-            if (!is_string($valor) || preg_match('//u', $valor) !== 1
+            if (!is_string($valor) || preg_match('//u', $valor) !== 1 || str_contains($valor, "\0")
                 || preg_match('/[^\\s\\p{Z}]/u', $valor) !== 1
-                || preg_match_all('/./us', $valor) > $limite) {
+            ) {
                 throw new ErrorAdministradorInicial(strtoupper($campo));
             }
+            if ($campo !== 'usuario') { $valor = NormalizacionNombres::convertir($valor); }
+            if (preg_match_all('/./us', $valor) > $limite) { throw new ErrorAdministradorInicial(strtoupper($campo)); }
+            $identidad[$campo] = $valor;
         }
-        // Conservar los valores; no imponer formatos ni normalizaciones de DEC-07.
+        // La identidad de acceso y la contraseña conservan su representación exacta.
         return $identidad;
     }
 

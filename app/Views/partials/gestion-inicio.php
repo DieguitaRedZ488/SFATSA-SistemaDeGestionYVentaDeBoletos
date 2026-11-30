@@ -48,7 +48,7 @@ require __DIR__ . '/cabecera.php';
             <a class="nav-item<?= $seleccionado ? ' active' : '' ?>" href="/?ruta=<?= $escapar($enlaceModulo) ?>"<?= $seleccionado ? ' aria-current="page"' : '' ?>><?= $icono($enlaceModulo === 'rutas' ? 'route' : 'map-pin') ?><span class="nav-text"><?= $escapar($etiquetaModulo) ?></span><span class="nav-tooltip" aria-hidden="true"><?= $escapar($etiquetaModulo) ?></span></a>
             <?php endforeach; ?>
             <?php endif; ?>
-            <?php foreach (['tarifas' => ['Tarifas', 'ticket', 'ADMINISTRADOR'], 'viajes' => ['Viajes', 'clock', 'CHECADORA']] as $enlace => [$etiqueta, $svg, $rol]): if ($usuario->rol !== $rol) { continue; } $seleccionado = ($moduloGestion ?? '') === $enlace; ?>
+            <?php foreach (['tarifas' => ['Tarifas', 'ticket', ['ADMINISTRADOR']], 'viajes' => ['Viajes', 'clock', ['ADMINISTRADOR', 'CHECADORA']]] as $enlace => [$etiqueta, $svg, $rolesMenu]): if (!in_array($usuario->rol, $rolesMenu, true)) { continue; } $seleccionado = ($moduloGestion ?? '') === $enlace; ?>
             <a class="nav-item<?= $seleccionado ? ' active' : '' ?>" href="/?ruta=<?= $enlace ?>"<?= $seleccionado ? ' aria-current="page"' : '' ?>><?= $icono($svg) ?><span class="nav-text"><?= $etiqueta ?></span><span class="nav-tooltip" aria-hidden="true"><?= $etiqueta ?></span></a>
             <?php endforeach; ?>
         </nav>

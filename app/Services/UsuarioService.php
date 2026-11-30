@@ -31,8 +31,9 @@ final class UsuarioService
         if (!is_string($valor) || preg_match('//u', $valor) !== 1 || str_contains($valor, "\0")) {
             throw new ErrorGestionUsuarios([$etiqueta => 'Introduzca un texto válido.']);
         }
-        // Recortar solo espacios exteriores, sin cambiar acentos, caso o espacios internos.
-        $valor = preg_replace('/^[\s\p{Z}]+|[\s\p{Z}]+$/u', '', $valor) ?? '';
+        $valor = in_array($etiqueta, ['nombres', 'apellidos'], true)
+            ? NormalizacionNombres::convertir($valor)
+            : (preg_replace('/^[\s\p{Z}]+|[\s\p{Z}]+$/u', '', $valor) ?? '');
         if ($valor === '') {
             throw new ErrorGestionUsuarios([$etiqueta => 'Este campo es obligatorio.']);
         }

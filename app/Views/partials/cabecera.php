@@ -13,9 +13,12 @@
         <link rel="stylesheet" href="/assets/css/usuarios.css">
         <script src="/assets/js/usuarios.js" defer></script>
         <script src="/assets/js/presentacion.js" defer></script>
+        <script src="/assets/js/normalizacion-nombres.js" defer></script>
     <?php endif; ?>
+    <?php if (in_array($moduloGestion ?? '', ['tarifas', 'viajes'], true)): ?><link rel="stylesheet" href="/assets/css/operacion.css"><?php endif; ?>
     <?php if ($scriptRutas ?? false): ?><script src="/assets/js/rutas.js" defer></script><?php endif; ?>
     <?php if ($scriptOperacion ?? false): ?><script src="/assets/js/operacion-captura.js" defer></script><?php endif; ?>
+    <?php if ($scriptTarifasLote ?? false): ?><script src="/assets/js/tarifas-lote.js" defer></script><?php endif; ?>
     <?php if ($capturaPlacaVehiculo ?? false): ?>
         <link rel="stylesheet" href="/assets/css/vehiculos-placa.css">
         <script src="/assets/js/vehiculos-placa.js" defer></script>

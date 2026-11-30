@@ -13,5 +13,8 @@ Esta sección contiene guías públicas para instalar, entender y operar la impl
 - [Gestión de usuarios](general/gestion-usuarios.md)
 - [Gestión de conductores](general/gestion-conductores.md)
 - [Tarifas y control de viajes](general/tarifas-y-viajes.md)
+- [Normalización de nombres](general/normalizacion-nombres.md)
+- [Datos de demostración del Sprint III](general/datos-demostracion-sprint03.md)
+- [Correcciones y validación del Sprint III](general/refinamiento-sprint03.md)
 
 El [backlog oficial del Sprint 1](../02-documentacion-por-sprint/sprint-01/sprint-backlog.docx) se conserva en la documentación académica. Esta sección no incluye archivos privados de planificación o coordinación de agentes.

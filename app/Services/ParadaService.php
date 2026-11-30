@@ -21,7 +21,7 @@ final class ParadaService extends ServicioHU04
         $this->campos($datos, ['nombre', 'referencia']);
         $nombre = $datos['nombre'] ?? null;
         if (is_string($nombre)) { $nombre = preg_replace('/\p{Z}+/u', ' ', $nombre) ?? $nombre; }
-        return ['nombre' => $this->texto($nombre, 'nombre', 120),
+        return ['nombre' => $this->texto($nombre, 'nombre', 120, false, false, true),
             'referencia' => $this->texto($datos['referencia'] ?? null, 'referencia', 255, true)];
     }
 

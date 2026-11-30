@@ -24,7 +24,7 @@ final class PdoCatalogoOperacionRepository extends PdoRepositorioHU04 implements
     {
         return [
             'rutas' => $this->consulta('SELECT r.*,t.nombre AS servicio FROM ruta r JOIN tipo_servicio t USING(id_tipo_servicio) WHERE r.activa=1 AND t.activo=1 ORDER BY r.nombre,r.id_ruta')->fetchAll(),
-            'tipos' => $this->consulta('SELECT id_tipo_servicio,nombre FROM tipo_servicio WHERE activo=1 ORDER BY nombre')->fetchAll(),
+            'tipos' => $this->consulta('SELECT id_tipo_servicio,nombre,activo FROM tipo_servicio WHERE activo=1 ORDER BY nombre')->fetchAll(),
             'puntos' => $this->consulta('SELECT rp.*,p.nombre,p.activo FROM ruta_parada rp JOIN parada p USING(id_parada) ORDER BY rp.id_ruta,rp.orden')->fetchAll(),
             'vehiculos' => $this->consulta("SELECT id_vehiculo,numero_economico,placa,capacidad FROM vehiculo v WHERE estado='ACTIVO' AND NOT EXISTS(SELECT 1 FROM viaje j WHERE j.id_vehiculo=v.id_vehiculo AND j.estado='EN_CURSO') ORDER BY numero_economico")->fetchAll(),
             'conductores' => $this->consulta("SELECT id_conductor,nombres,apellidos FROM conductor c WHERE activo=1 AND NOT EXISTS(SELECT 1 FROM viaje j WHERE j.id_conductor=c.id_conductor AND j.estado='EN_CURSO') ORDER BY apellidos,nombres")->fetchAll(),

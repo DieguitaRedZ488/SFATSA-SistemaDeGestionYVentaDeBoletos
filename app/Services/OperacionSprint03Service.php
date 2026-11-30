@@ -21,7 +21,8 @@ final class OperacionSprint03Service
             // Coordina también revocación de permisos y edición de catálogos de sprints previos.
             $this->usuarios->bloquearAdministracion();
             $usuario = $this->usuarios->buscar($actor, true);
-            if ($usuario === null || (int) $usuario['activo'] !== 1 || $usuario['rol'] !== $rol) {
+            $permitidos=$rol==='CHECADORA'?['CHECADORA','ADMINISTRADOR']:['ADMINISTRADOR'];
+            if ($usuario === null || (int) $usuario['activo'] !== 1 || !in_array($usuario['rol'],$permitidos,true)) {
                 throw new ErrorGestionSprint03([], 'Su cuenta ya no permite realizar esta operación.', 403);
             }
             $resultado = $operacion();

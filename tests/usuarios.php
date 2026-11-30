@@ -86,7 +86,7 @@ try {
     $repo = new GestionUsuariosFicticia(); $servicio = new UsuarioService($repo);
     $servicio->registrar(41, $valido());
     $nueva = $repo->filas[46];
-    $assert($nueva['nombres'] === 'José  María' && $nueva['apellidos'] === 'Álvarez López');
+    $assert($nueva['nombres'] === 'JOSÉ MARÍA' && $nueva['apellidos'] === 'ÁLVAREZ LÓPEZ');
     $assert($nueva['usuario'] === 'nuevo.ficticio' && $nueva['id_rol'] === 13 && $nueva['activo'] === 1);
     $assert(password_verify($valido()['contrasena'], $nueva['hash_contrasena']));
     $assert($repo->eventos === ['iniciar', 'bloquear', 'buscar_bloqueado', 'insertar', 'confirmar']);
@@ -107,8 +107,9 @@ try {
         foreach (['a', 'á', '🚍'] as $caracter) {
             $repo = new GestionUsuariosFicticia(); $servicio = new UsuarioService($repo);
             $datos = $valido(); $datos[$campo] = str_repeat($caracter, $limite);
-            $servicio->registrar(41, $datos); $assert($repo->filas[46][$campo] === $datos[$campo]);
-            $servicio->modificar(41, 46, $datos); $assert($repo->filas[46][$campo] === $datos[$campo]);
+            $esperado = $campo === 'usuario' ? $datos[$campo] : mb_strtoupper($datos[$campo], 'UTF-8');
+            $servicio->registrar(41, $datos); $assert($repo->filas[46][$campo] === $esperado);
+            $servicio->modificar(41, 46, $datos); $assert($repo->filas[46][$campo] === $esperado);
             $datos[$campo] .= $caracter;
             $errorEsperado(fn () => $servicio->registrar(41, $datos), 422, $campo);
             $errorEsperado(fn () => $servicio->modificar(41, 46, $datos), 422, $campo);
@@ -118,9 +119,9 @@ try {
         $repo = new GestionUsuariosFicticia(); $servicio = new UsuarioService($repo); $datos = $valido();
         $datos['nombres'] = $datos['apellidos'] = str_repeat($caracter, 120);
         $servicio->registrar(41, $datos);
-        $assert($repo->filas[46]['nombres'] === $datos['nombres'] && $repo->filas[46]['apellidos'] === $datos['apellidos']);
+        $assert($repo->filas[46]['nombres'] === mb_strtoupper($datos['nombres'], 'UTF-8') && $repo->filas[46]['apellidos'] === mb_strtoupper($datos['apellidos'], 'UTF-8'));
         $servicio->modificar(41, 46, $datos);
-        $assert($repo->filas[46]['nombres'] === $datos['nombres'] && $repo->filas[46]['apellidos'] === $datos['apellidos']);
+        $assert($repo->filas[46]['nombres'] === mb_strtoupper($datos['nombres'], 'UTF-8') && $repo->filas[46]['apellidos'] === mb_strtoupper($datos['apellidos'], 'UTF-8'));
     }
     $caso = 'contraseña y rol';
     foreach (['corta', str_repeat('a', 73), str_repeat('á', 37), str_repeat(' ', 12), "FICTICIO\0-seguro-123", "\xFF"] as $password) {
@@ -153,11 +154,11 @@ try {
     $datos['usuario'] = 'ficticio42'; $datos['apellidos'] = $repo->filas[42]['apellidos']; $datos['id_rol'] = '29';
     $datos['activo'] = 0; $datos['hash_contrasena'] = 'NO_GUARDAR'; $datos['contrasena'] = 'NO_GUARDAR';
     $servicio->modificar(41, 42, $datos);
-    $assert($repo->filas[42]['nombres'] === 'José  María' && $repo->filas[42]['apellidos'] === 'Prueba Álvarez');
+    $assert($repo->filas[42]['nombres'] === 'JOSÉ MARÍA' && $repo->filas[42]['apellidos'] === 'PRUEBA ÁLVAREZ');
     $assert($repo->filas[42]['id_rol'] === 29 && $repo->filas[42]['activo'] === 1);
     $assert($repo->filas[42]['hash_contrasena'] === 'HASH_FICTICIO_NO_PUBLICABLE');
     $datos['apellidos'] = 'Apellido nuevo'; $datos['nombres'] = $repo->filas[42]['nombres'];
-    $servicio->modificar(41, 42, $datos); $assert($repo->filas[42]['apellidos'] === 'Apellido nuevo');
+    $servicio->modificar(41, 42, $datos); $assert($repo->filas[42]['apellidos'] === 'APELLIDO NUEVO');
     $servicio->modificar(41, 42, $datos); $assert(!$repo->enTransaccion());
     $errorEsperado(fn () => $servicio->obtener(999), 404);
     $errorEsperado(fn () => $servicio->modificar(41, 999, $valido()), 404);
@@ -225,7 +226,7 @@ try {
     $errorEsperado(fn () => $servicio->modificar(41, 41, $datos), 409, 'id_rol');
     $assert($repo->filas === $antes && !$repo->enTransaccion());
     $datos['id_rol'] = '7'; $servicio->modificar(41, 41, $datos);
-    $assert($repo->filas[41]['id_rol'] === 7 && $repo->filas[41]['nombres'] === 'José  María');
+    $assert($repo->filas[41]['id_rol'] === 7 && $repo->filas[41]['nombres'] === 'JOSÉ MARÍA');
     // Dos operaciones válidas individualmente bajo un conteo anterior: la segunda reevalúa el estado actual.
     $repo = new GestionUsuariosFicticia(); $servicio = new UsuarioService($repo);
     $datos = $valido(); $datos['usuario'] = 'ficticio41'; $datos['id_rol'] = '13';

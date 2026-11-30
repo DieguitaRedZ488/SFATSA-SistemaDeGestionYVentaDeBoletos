@@ -10,7 +10,7 @@ final class AutorizacionService
 {
     public function puedeControlarViajes(UsuarioAutenticado $usuario): bool
     {
-        return $usuario->rol === 'CHECADORA';
+        return in_array($usuario->rol, ['CHECADORA', 'ADMINISTRADOR'], true);
     }
 
     public function puedeGestionar(UsuarioAutenticado $usuario): bool

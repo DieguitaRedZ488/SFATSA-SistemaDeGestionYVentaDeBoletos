@@ -11,9 +11,9 @@ final class ViajeService extends ServicioOperacion
     public function salir(int $actor,array $entrada): int
     {
         $this->campos($entrada,self::CAMPOS);$datos=[];
-        foreach(self::CAMPOS as$campo){try{$datos[$campo]=self::id($entrada[$campo]??null);}catch(ErrorGestionSprint03){throw new ErrorGestionSprint03([$campo=>'Seleccione una opción válida.']);}}
+        foreach(self::CAMPOS as$campo){if($campo==='id_tipo_servicio'&&(!array_key_exists($campo,$entrada)||$entrada[$campo]==='')){continue;}try{$datos[$campo]=self::id($entrada[$campo]??null);}catch(ErrorGestionSprint03){throw new ErrorGestionSprint03([$campo=>'Seleccione una opción válida.']);}}
         return $this->operaciones->ejecutar($actor,'CHECADORA',function()use($datos,$actor):int{
-            $this->validarRuta($datos['id_ruta'],$datos['id_tipo_servicio']);
+            $ruta=$this->validarRuta($datos['id_ruta'],$datos['id_tipo_servicio']??null);$datos['id_tipo_servicio']=$ruta['id_tipo_servicio'];
             // Filas estables, incluso sin viajes previos: evita la carrera de consultar ausencia.
             $v=$this->catalogos->vehiculo($datos['id_vehiculo'],true);$c=$this->catalogos->conductor($datos['id_conductor'],true);
             if($v===null||$v['estado']!=='ACTIVO'||(int)$v['capacidad']<1||(int)$v['capacidad']>30){throw new ErrorGestionSprint03(['id_vehiculo'=>'Seleccione un vehículo habilitado con capacidad válida.']);}
@@ -40,8 +40,12 @@ final class ViajeService extends ServicioOperacion
     public function listar(array $consulta=[]): array
     {
         $filtros=[];
+        $vista=$consulta['vista']??((($consulta['estado']??'')!=='')?'todos':'curso');if(!in_array($vista,['curso','historial','todos'],true)){throw new ErrorGestionSprint03([], 'Vista no válida.',400);}$filtros['vista']=$vista;
         if(($consulta['fecha']??'')!==''){$filtros['fecha']=RelojOperacion::fecha($consulta['fecha'],'fecha');}
         if(($consulta['estado']??'')!==''){if(!in_array($consulta['estado'],['EN_CURSO','FINALIZADO','CANCELADO'],true)){throw new ErrorGestionSprint03([], 'Estado no válido.',400);}$filtros['estado']=$consulta['estado'];}
-        return $this->leer(fn()=>['viajes'=>$this->repository->listar($filtros),'filtros'=>$filtros]);
+        foreach(['fecha_desde','fecha_hasta']as$campo){if(($consulta[$campo]??'')!==''){$filtros[$campo]=RelojOperacion::fecha($consulta[$campo],$campo);}}
+        if(isset($filtros['fecha_desde'],$filtros['fecha_hasta'])&&$filtros['fecha_hasta']<$filtros['fecha_desde']){throw new ErrorGestionSprint03([], 'La fecha final no puede ser anterior a la inicial.',422);}
+        $filtros['q']=self::busqueda($consulta['q']??'');$filtros['pagina']=self::pagina($consulta['pagina']??1);
+        return $this->leer(fn()=>$this->paginar(fn(array $f)=>$this->repository->listar($f),$filtros,'viajes'));
     }
 }

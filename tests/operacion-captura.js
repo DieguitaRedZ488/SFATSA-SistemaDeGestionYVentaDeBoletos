@@ -2,32 +2,76 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
+const { JSDOM } = require('jsdom');
 let checks = 0;
-const verificar = (valor) => { assert.ok(valor); checks++; };
-const option = (value, ruta, tipo) => ({ value, hidden: false, disabled: false, dataset: { ...(ruta ? { ruta } : {}), ...(tipo ? { tipo } : {}) } });
-const select = (options, value = '') => ({
-    value, options, eventos: {},
-    get selectedOptions() { return this.options.filter((o) => o.value === this.value); },
-    addEventListener(nombre, accion) { this.eventos[nombre] = accion; },
-});
-const ruta = select([option(''), option('1', '1', '1'), option('2', '2', '2')], '1');
-const tipo = select([option(''), option('1'), option('2')], '1');
-const origen = select([option(''), option('11', '1'), option('21', '2')], '11');
-const destino = select([option(''), option('12', '1'), option('22', '2')], '12');
-const controles = { id_ruta: ruta, id_tipo_servicio: tipo, id_origen_ruta_parada: origen, id_destino_ruta_parada: destino };
-const form = { querySelector: (selector) => controles[selector.match(/name="([^"]+)"/)[1]] || null };
-const source = fs.readFileSync(__dirname + '/../public/assets/js/operacion-captura.js', 'utf8');
-vm.runInNewContext(source, { document: { querySelectorAll: () => [form] } });
-verificar(!origen.options[1].disabled && origen.options[2].disabled);
-verificar(!destino.options[1].hidden && destino.options[2].hidden);
-verificar(origen.value === '11' && tipo.value === '1');
-ruta.value = '2'; ruta.eventos.change();
-verificar(tipo.value === '2');
-verificar(origen.value === '' && destino.value === '');
-verificar(origen.options[1].disabled && !origen.options[2].disabled);
-origen.value = '21'; destino.value = '22'; ruta.value = ''; ruta.eventos.change();
-verificar(tipo.value === '');
-verificar(origen.options.every((o) => !o.disabled) && destino.options.every((o) => !o.hidden));
-vm.runInNewContext(source, { document: { querySelectorAll: () => [{ querySelector: () => null }] } });
-verificar(true);
-console.log(`Captura operativa: ${checks} comprobaciones correctas; selectores de ruta, servicio y paradas con DOM simulado.`);
+const verificar = (ok) => { assert.ok(ok); checks++; };
+const html = '<form data-operacion-captura data-fecha-minima="2026-11-30">' +
+'<select name="id_ruta" required><option value="">Ruta</option><option value="1" data-tipo="1" data-servicio="DIRECTO">Directa Oaxaca</option><option value="2" data-tipo="2" data-servicio="PARADAS_CONTINUAS">Continua Mitla</option></select>' +
+'<input name="id_tipo_servicio" type="hidden"><input readonly data-servicio-informativo>' +
+['id_origen_ruta_parada','id_destino_ruta_parada'].map(name => '<select required name="' + name + '"><option value="">Punto</option>' +
+'<option value="11" data-ruta="1" data-orden="1">Oaxaca</option><option value="12" data-ruta="1" data-orden="2">Ixtlán</option>' +
+'<option value="21" data-ruta="2" data-orden="1">Oaxaca</option><option value="22" data-ruta="2" data-orden="2">El Tule</option><option value="23" data-ruta="2" data-orden="3">Tlacolula</option><option value="24" data-ruta="2" data-orden="4">Mitla</option></select>').join('') +
+'<p data-recorrido-resumen></p><input data-importe name="importe" value="23.50" required><p data-importe-aviso></p><input type="date" name="fecha_inicial" required value="2026-11-30"><input type="date" name="fecha_final" required value="2026-12-01"></form>';
+const dom = new JSDOM(html);
+const document = dom.window.document;
+const context = { document };
+vm.runInNewContext(fs.readFileSync(__dirname + '/../public/assets/js/operacion-captura.js','utf8'), context);
+const get = (name) => document.querySelector('[name="' + name + '"]');
+const ruta = get('id_ruta'), origen = get('id_origen_ruta_parada'), destino = get('id_destino_ruta_parada'), tipo = get('id_tipo_servicio');
+const change = (control, valor) => { control.value = valor; control.dispatchEvent(new dom.window.Event('change', { bubbles: true })); };
+verificar([...origen.options].filter(o => o.value).every(o => o.disabled));
+change(ruta,'1');
+verificar(tipo.value === '1' && document.querySelector('[data-servicio-informativo]').value === 'Directo');
+verificar(origen.value === '11' && destino.value === '12');
+verificar([...origen.options].filter(o => o.value && !o.disabled).length === 1);
+verificar([...destino.options].filter(o => o.value && !o.disabled).length === 1);
+verificar(document.querySelector('[data-recorrido-resumen]').textContent === 'Oaxaca → Ixtlán');
+change(ruta,'2');
+verificar(tipo.value === '2' && origen.value === '' && destino.value === '');
+verificar(document.querySelector('[data-servicio-informativo]').value === 'Paradas continuas');
+verificar([...origen.options].filter(o => o.value && !o.disabled).map(o => o.value).join(',') === '21,22,23');
+verificar([...destino.options].filter(o => o.value).every(o => o.disabled));
+change(origen,'22');
+verificar([...destino.options].filter(o => o.value && !o.disabled).map(o => o.value).join(',') === '23,24');
+change(destino,'24');
+verificar(origen.value !== destino.value && document.querySelector('[data-recorrido-resumen]').textContent === 'El Tule → Mitla');
+change(origen,'23');
+verificar(destino.value === '' && [...destino.options].filter(o => o.value && !o.disabled).map(o => o.value).join(',') === '24');
+change(destino,'23');
+verificar(destino.value === '');
+change(destino,'12');
+verificar(destino.value === '');
+change(ruta,'');
+verificar(tipo.value === '' && origen.value === '' && destino.value === '');
+change(ruta,'1');
+verificar(new dom.window.FormData(document.querySelector('form')).get('id_destino_ruta_parada') === '12');
+for (const valor of ['23','23.5','23.50','0.01','99999999.99']) verificar(context.importeValido(valor));
+for (const valor of ['0','0.00','-1','1e2','+1','23.500','100000000','1,20',' 23','01','NaN']) verificar(!context.importeValido(valor));
+const importe = get('importe');
+importe.focus(); importe.setSelectionRange(importe.value.length,importe.value.length);
+const cientifica = new dom.window.InputEvent('beforeinput',{data:'e',inputType:'insertText',bubbles:true,cancelable:true});
+verificar(!importe.dispatchEvent(cientifica) && importe.value === '23.50');
+const pegado = new dom.window.Event('paste',{bubbles:true,cancelable:true});
+Object.defineProperty(pegado,'clipboardData',{value:{getData:()=>'1e2'}});
+importe.setSelectionRange(0,importe.value.length);
+verificar(!importe.dispatchEvent(pegado) && importe.value === '23.50');
+importe.value='23.5';importe.dispatchEvent(new dom.window.Event('input',{bubbles:true}));
+importe.value='1e2';importe.dispatchEvent(new dom.window.Event('input',{bubbles:true}));
+verificar(importe.value==='23.5' && document.querySelector('[data-importe-aviso]').textContent.includes('No se incorporó'));
+change(get('fecha_inicial'),'2026-12-05');
+verificar(get('fecha_final').min==='2026-12-05' && !get('fecha_final').checkValidity());
+change(get('fecha_final'),'2026-12-05');
+verificar(get('fecha_final').checkValidity());
+change(get('fecha_inicial'),'2026-11-29');
+verificar(!get('fecha_inicial').checkValidity());
+change(get('fecha_inicial'),'2026-11-30');
+importe.value='0';
+const submit = new dom.window.Event('submit',{bubbles:true,cancelable:true});
+verificar(!document.querySelector('form').dispatchEvent(submit));
+const recarga = new JSDOM(html);
+recarga.window.document.querySelector('[name="id_ruta"]').value='2';
+recarga.window.document.querySelector('[name="id_origen_ruta_parada"]').value='22';
+recarga.window.document.querySelector('[name="id_destino_ruta_parada"]').value='12';
+vm.runInNewContext(fs.readFileSync(__dirname + '/../public/assets/js/operacion-captura.js','utf8'),{document:recarga.window.document});
+verificar(recarga.window.document.querySelector('[name="id_origen_ruta_parada"]').value==='22' && recarga.window.document.querySelector('[name="id_destino_ruta_parada"]').value==='');
+console.log('Captura operativa: '+checks+' comprobaciones correctas; DOM real simulado, tramos, importes, pegado y calendarios.');

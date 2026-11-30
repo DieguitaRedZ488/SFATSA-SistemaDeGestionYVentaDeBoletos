@@ -45,7 +45,9 @@ final class ConductorService
         if (!is_string($valor) || preg_match('//u', $valor) !== 1 || str_contains($valor, "\0")) {
             throw new ErrorGestionConductores([$campo => 'Introduzca un texto válido.']);
         }
-        $valor = preg_replace('/^[\s\p{Z}]+|[\s\p{Z}]+$/u', '', $valor) ?? '';
+        $valor = in_array($campo, ['nombres', 'apellidos'], true)
+            ? NormalizacionNombres::convertir($valor)
+            : (preg_replace('/^[\s\p{Z}]+|[\s\p{Z}]+$/u', '', $valor) ?? '');
         if ($valor === '') {
             if ($obligatorio) {
                 throw new ErrorGestionConductores([$campo => 'Este campo es obligatorio.']);

@@ -18,7 +18,7 @@ try{
             foreach([$exit===0&&$err==='',str_contains($out,$esperado),str_contains($out,'Content-Security-Policy:'),str_contains($out,'Cache-Control: no-store'),!str_contains($out,'SQLSTATE')&&!str_contains($out,'Stack trace')]as$ok){if(!$ok)throw new RuntimeException('Fallo '.$ruta.' '.$metodo);$checks++;}
         }
     }
-    echo "Sprint III CGI: $checks comprobaciones correctas; 14 solicitudes reales al punto de entrada sin sesión ni PDO_MYSQL.\n";
+    echo "Sprint III CGI: $checks comprobaciones correctas; 16 solicitudes reales al punto de entrada sin sesión ni PDO_MYSQL.\n";
 }catch(Throwable $e){fwrite(STDERR,'FALLO CGI Sprint III: '.$e->getMessage()."\n");$codigo=1;}
 finally{if($tmp!==null&&is_dir($tmp)){foreach(scandir($tmp)as$f){if(preg_match('/\Asess_[a-zA-Z0-9,-]+\z/',$f)===1&&is_file($tmp.'/'.$f)&&!is_link($tmp.'/'.$f))unlink($tmp.'/'.$f);}rmdir($tmp);}}
 exit($codigo);

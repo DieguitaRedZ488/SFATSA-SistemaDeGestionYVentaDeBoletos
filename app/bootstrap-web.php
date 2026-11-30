@@ -31,6 +31,7 @@ foreach ([
     '/Services/AutorizacionService.php',
     '/Services/ErrorGestionUsuarios.php',
     '/Services/OperacionAdministrativaService.php',
+    '/Services/NormalizacionNombres.php',
     '/Services/UsuarioService.php',
     '/Services/ErrorGestionConductores.php',
     '/Services/ConductorService.php',

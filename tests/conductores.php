@@ -76,7 +76,7 @@ $crearController = static function (array $fixture, ?int $idActor = 41): array {
 try {
     $caso = 'alta válida y teléfono opcional';
     [$servicio, $repo, $usuarios] = $fixture(); $servicio->registrar(41, $valido());
-    $assert($repo->filas[14]['nombres'] === 'José  María' && $repo->filas[14]['apellidos'] === 'Álvarez López');
+    $assert($repo->filas[14]['nombres'] === 'JOSÉ MARÍA' && $repo->filas[14]['apellidos'] === 'ÁLVAREZ LÓPEZ');
     $assert($repo->filas[14]['numero_licencia'] === 'LICEN000000001' && $repo->filas[14]['telefono'] === '9513440979');
     $assert($repo->filas[14]['activo'] === 1 && $usuarios->eventos === ['iniciar', 'bloquear', 'buscar_bloqueado', 'confirmar']);
     $sufijoLicencia = 0;
@@ -104,8 +104,9 @@ try {
         }
         foreach (['a', 'á', '🚍'] as $caracter) {
             [$servicio, $repo] = $fixture(); $datos = $valido(); $datos[$campo] = str_repeat($caracter, $limite);
-            $servicio->registrar(41, $datos); $assert($repo->filas[14][$campo] === $datos[$campo]);
-            $servicio->modificar(41, 14, $datos); $assert($repo->filas[14][$campo] === $datos[$campo]);
+            $esperado = mb_strtoupper($datos[$campo], 'UTF-8');
+            $servicio->registrar(41, $datos); $assert($repo->filas[14][$campo] === $esperado);
+            $servicio->modificar(41, 14, $datos); $assert($repo->filas[14][$campo] === $esperado);
             $datos[$campo] .= $caracter;
             $errorEsperado(fn () => $servicio->registrar(41, $datos), 422, $campo);
             $errorEsperado(fn () => $servicio->modificar(41, 14, $datos), 422, $campo);
@@ -113,7 +114,7 @@ try {
     }
     foreach (['a', 'á', '🚍'] as $caracter) {
         [$servicio, $repo] = $fixture(); $datos = $valido(); $datos['nombres'] = $datos['apellidos'] = str_repeat($caracter, 120);
-        $servicio->registrar(41, $datos); $assert($repo->filas[14]['nombres'] === $datos['nombres'] && $repo->filas[14]['apellidos'] === $datos['apellidos']);
+        $servicio->registrar(41, $datos); $assert($repo->filas[14]['nombres'] === mb_strtoupper($datos['nombres'], 'UTF-8') && $repo->filas[14]['apellidos'] === mb_strtoupper($datos['apellidos'], 'UTF-8'));
     }
 
     $caso = 'formato de licencia exacto en alta y edición';
@@ -136,11 +137,11 @@ try {
     $datos['activo'] = 0; $servicio->modificar(41, 11, $datos);
     $assert($repo->filas[11]['activo'] === 1 && $repo->filas[11]['numero_licencia'] === 'LICEN000000011');
     $datos['apellidos'] = $repo->filas[11]['apellidos']; $datos['nombres'] = 'Nombres modificados';
-    $servicio->modificar(41, 11, $datos); $assert($repo->filas[11]['apellidos'] === 'Álvarez López');
+    $servicio->modificar(41, 11, $datos); $assert($repo->filas[11]['apellidos'] === 'ÁLVAREZ LÓPEZ');
     $datos['apellidos'] = 'Apellidos modificados'; $datos['nombres'] = $repo->filas[11]['nombres'];
     $datos['numero_licencia'] = 'licen000000011'; $datos['telefono'] = '';
     $servicio->modificar(41, 11, $datos);
-    $assert($repo->filas[11]['nombres'] === 'Nombres modificados' && $repo->filas[11]['apellidos'] === 'Apellidos modificados');
+    $assert($repo->filas[11]['nombres'] === 'NOMBRES MODIFICADOS' && $repo->filas[11]['apellidos'] === 'APELLIDOS MODIFICADOS');
     $assert($repo->filas[11]['numero_licencia'] === 'LICEN000000011' && $repo->filas[11]['telefono'] === null);
     $servicio->modificar(41, 11, $datos); $assert(count($repo->filas) === 3);
 

@@ -6,7 +6,7 @@ final class PdoTarifaRepository extends PdoRepositorioHU04 implements TarifaRepo
 {
     public function listar(array $filtros): array
     {
-        $sql = 'SELECT t.*,rp.id_ruta,r.nombre AS ruta,p.nombre AS origen,q.nombre AS destino,s.nombre AS servicio FROM tarifa t JOIN ruta_parada rp ON rp.id_ruta_parada=t.id_origen_ruta_parada JOIN ruta r ON r.id_ruta=rp.id_ruta JOIN parada p ON p.id_parada=rp.id_parada JOIN ruta_parada rd ON rd.id_ruta_parada=t.id_destino_ruta_parada JOIN parada q ON q.id_parada=rd.id_parada JOIN tipo_servicio s ON s.id_tipo_servicio=t.id_tipo_servicio WHERE 1=1';
+        $sql = 'SELECT t.*,COUNT(*) OVER() AS total_resultados,rp.id_ruta,r.nombre AS ruta,p.nombre AS origen,q.nombre AS destino,s.nombre AS servicio FROM tarifa t JOIN ruta_parada rp ON rp.id_ruta_parada=t.id_origen_ruta_parada JOIN ruta r ON r.id_ruta=rp.id_ruta JOIN parada p ON p.id_parada=rp.id_parada JOIN ruta_parada rd ON rd.id_ruta_parada=t.id_destino_ruta_parada JOIN parada q ON q.id_parada=rd.id_parada JOIN tipo_servicio s ON s.id_tipo_servicio=t.id_tipo_servicio WHERE 1=1';
         $params = [];
         foreach (['id_ruta' => 'rp.id_ruta', 'id_tipo_servicio' => 't.id_tipo_servicio'] as $campo => $col) {
             if (isset($filtros[$campo])) { $sql .= " AND $col=:$campo"; $params[$campo] = $filtros[$campo]; }
@@ -16,7 +16,19 @@ final class PdoTarifaRepository extends PdoRepositorioHU04 implements TarifaRepo
             $sql .= " AND (p.nombre LIKE :q1 ESCAPE '!' OR q.nombre LIKE :q2 ESCAPE '!' OR r.nombre LIKE :q3 ESCAPE '!')";
             $params += ['q1' => $patron, 'q2' => $patron, 'q3' => $patron];
         }
-        return $this->consulta($sql . ' ORDER BY t.vigente_desde DESC,t.id_tarifa DESC', $params)->fetchAll();
+        if(isset($filtros['situacion'])){
+            $sql.=' AND t.activa=1';
+            $sql.=match($filtros['situacion']){
+                'PROGRAMADA'=>' AND t.vigente_desde>:situacion_ahora',
+                'VIGENTE'=>' AND t.vigente_desde<=:situacion_ahora AND (t.vigente_hasta IS NULL OR t.vigente_hasta>=:situacion_fin)',
+                'VENCIDA'=>' AND t.vigente_hasta<:situacion_ahora',
+                default=>throw new \InvalidArgumentException('Situación no permitida.'),
+            };
+            $params['situacion_ahora']=$filtros['ahora'];
+            if($filtros['situacion']==='VIGENTE'){$params['situacion_fin']=$filtros['ahora'];}
+        }
+        $pagina=max(1,(int)($filtros['pagina']??1));$limite=20;$offset=($pagina-1)*$limite;
+        return $this->consulta($sql . " ORDER BY t.vigente_desde DESC,t.id_tarifa DESC LIMIT $limite OFFSET $offset", $params)->fetchAll();
     }
     public function buscar(int $id, bool $bloquear = false): ?array
     {
@@ -45,6 +57,16 @@ final class PdoTarifaRepository extends PdoRepositorioHU04 implements TarifaRepo
     public function actualizar(int $id, array $datos): void
     {
         $this->mutar('UPDATE tarifa SET id_tipo_servicio=:id_tipo_servicio,id_origen_ruta_parada=:id_origen_ruta_parada,id_destino_ruta_parada=:id_destino_ruta_parada,importe=:importe,vigente_desde=:vigente_desde,vigente_hasta=:vigente_hasta WHERE id_tarifa=:id', $this->datos($datos) + ['id' => $id]);
+    }
+    public function dependenciasVerificadas(): bool
+    {
+        return $this->dependenciasEntrantesVerificadas('tarifa',['boleto.id_tarifa']);
+    }
+    public function eliminar(int $id): bool
+    {
+        // La tarifa permanece bloqueada desde el servicio. Su FK RESTRICT impide
+        // nuevas referencias concurrentes; nunca se borran registros dependientes.
+        return $this->mutar('DELETE FROM tarifa WHERE id_tarifa=:id',['id'=>$id])->rowCount()===1;
     }
     public function vigentes(int $tipo, int $origen, int $destino, string $instante): array
     {
