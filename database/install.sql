@@ -5,7 +5,7 @@
 -- DDL is not one transaction; after an error, stop and inspect, do not rerun or drop blindly.
 -- It includes the result of migration 20261013_001 (separate names/apellidos)
 -- and the target of 20261013_002 (conductor.numero_licencia NOT NULL).
--- It also includes migrations 003 through 008 (Sprints IV and V).
+-- It also includes migrations 003 through 009 (Sprints IV, V and VI).
 -- Do not run either migration after this script. Do not run this on an
 -- existing database. It creates no SQL users or application administrator.
 -- The only inserted rows are the three non-personal catalogs below.
@@ -389,3 +389,20 @@ CREATE TABLE pago (
  CONSTRAINT fk_pago_cajero FOREIGN KEY(id_cajero) REFERENCES usuario(id_usuario) ON DELETE RESTRICT ON UPDATE RESTRICT,
  CONSTRAINT chk_pago_importes CHECK(importe>0 AND recibido>=importe AND cambio=recibido-importe)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Pending refunds are cancelled paid sales without a reimbursement row.
+-- A reimbursement row represents only money actually returned.
+ALTER TABLE venta
+ ADD id_usuario_solicitud_cancelacion bigint unsigned NULL,
+ ADD CONSTRAINT fk_venta_solicitante_cancelacion FOREIGN KEY(id_usuario_solicitud_cancelacion) REFERENCES usuario(id_usuario) ON DELETE RESTRICT ON UPDATE RESTRICT,
+ ADD KEY ix_venta_cancelacion(fecha_cancelacion),
+ ADD KEY ix_venta_fecha(fecha_venta);
+
+ALTER TABLE boleto ADD KEY ix_boleto_emision(fecha_emision);
+
+ALTER TABLE reembolso
+ ADD id_usuario_autorizacion bigint unsigned NULL,
+ ADD referencia varchar(120) NULL,
+ ADD CONSTRAINT fk_reembolso_autorizador FOREIGN KEY(id_usuario_autorizacion) REFERENCES usuario(id_usuario) ON DELETE RESTRICT ON UPDATE RESTRICT,
+ ADD CONSTRAINT chk_reembolso_positivo CHECK(importe>0),
+ ADD KEY ix_reembolso_fecha(fecha_reembolso,id_metodo_pago);
