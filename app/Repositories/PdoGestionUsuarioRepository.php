@@ -74,11 +74,13 @@ final class PdoGestionUsuarioRepository implements GestionUsuarioRepository
 
     public function bloquearAdministracion(): void
     {
+        if(is_file(dirname(__DIR__,2).'/database/.sprint04-maintenance')){throw new RuntimeException('Mantenimiento local en curso.');}
         $statement = $this->connection->prepare('SELECT id_rol FROM rol WHERE nombre = :nombre LIMIT 1 FOR UPDATE');
         $statement->execute(['nombre' => 'ADMINISTRADOR']);
         if ($statement->fetch() === false) {
             throw new RuntimeException('Operación no disponible.');
         }
+        if(is_file(dirname(__DIR__,2).'/database/.sprint04-maintenance')){throw new RuntimeException('Mantenimiento local en curso.');}
     }
 
     public function administradoresActivos(): int

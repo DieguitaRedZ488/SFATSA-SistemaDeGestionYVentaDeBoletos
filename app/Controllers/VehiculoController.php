@@ -66,7 +66,7 @@ final class VehiculoController
     private function valoresPublicos(array $entrada): array
     {
         $valores = [];
-        foreach (['numero_economico', 'placa', 'descripcion', 'capacidad', 'estado'] as $campo) {
+        foreach (['numero_economico', 'placa', 'descripcion', 'capacidad', 'estado','marca','modelo','anio','id_plantilla','configuracion_verificada'] as $campo) {
             $valor = $entrada[$campo] ?? '';
             $valores[$campo] = (is_string($valor) || is_int($valor)) && strlen((string) $valor) <= 2000
                 ? (string) $valor : '';
@@ -91,6 +91,7 @@ final class VehiculoController
             'errores' => $errores,
             'error' => $error,
             'idVehiculo' => $idVehiculo,
+            'plantillas' => ($this->crearServicio)()->plantillas(),
         ], $estado);
     }
 

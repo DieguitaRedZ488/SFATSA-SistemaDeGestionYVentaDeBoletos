@@ -12,6 +12,7 @@ final class Vista
     public function renderizar(string $plantilla, array $datos = []): string
     {
         $permitidas = [
+            'plantillas/listado','plantillas/formulario','viajes/preparar','viajes/transicion',
             'tarifas/listado', 'tarifas/formulario', 'tarifas/registro-multiple', 'tarifas/eliminar', 'viajes/listado', 'viajes/salida', 'viajes/llegada', 'viajes/detalle',
             'login', 'inicio', 'mensaje', 'usuarios/listado', 'usuarios/formulario', 'usuarios/desactivar',
             'usuarios/activar', 'conductores/listado', 'conductores/formulario', 'conductores/estado',
@@ -42,7 +43,8 @@ final class Vista
         ob_start();
         try {
             require dirname(__DIR__) . '/Views/' . $plantilla . '.php';
-            return (string) ob_get_clean();
+            $html=(string)ob_get_clean();
+            return class_exists(\SFATSA\Config\Aplicacion::class)?\SFATSA\Config\Aplicacion::html($html):$html;
         } catch (Throwable $error) {
             ob_end_clean();
             throw $error;

@@ -81,7 +81,7 @@ final class RutaService extends ServicioHU04
         if ($tipo === null || (int) $tipo['activo'] !== 1) {
             throw static::error(['id_tipo_servicio' => 'El tipo de servicio no existe o está inactivo.']);
         }
-        if (strtoupper(trim((string) $tipo['nombre'])) === 'DIRECTO' && $puntos !== 2) {
+        if (strtoupper(trim((string) ($tipo['codigo'] ?? $tipo['nombre']))) === 'DIRECTO' && $puntos !== 2) {
             throw static::error(['recorrido' => 'El servicio directo únicamente permite origen y destino.']);
         }
     }

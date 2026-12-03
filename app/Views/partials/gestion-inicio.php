@@ -4,7 +4,7 @@ $esAdministrador = $usuario->rol === 'ADMINISTRADOR';
 $esConductores = ($moduloGestion ?? 'usuarios') === 'conductores';
 $esVehiculos = ($moduloGestion ?? 'usuarios') === 'vehiculos';
 $esHU04 = isset(\SFATSA\Http\IntegracionHU04::PLANTILLAS[$moduloGestion ?? 'usuarios']);
-$esOperacion = in_array($moduloGestion ?? '', ['tarifas', 'viajes'], true);
+$esOperacion = in_array($moduloGestion ?? '', ['tarifas', 'viajes','plantillas'], true);
 $rutasHU04Disponibles = \SFATSA\Http\IntegracionHU04::rutasDisponibles(require dirname(__DIR__, 3) . '/routes/web.php');
 $vehiculosDisponibles = true;
 foreach (['listado', 'formulario', 'confirmacion', 'estado', 'eliminar'] as $plantillaVehiculo) {
@@ -48,7 +48,7 @@ require __DIR__ . '/cabecera.php';
             <a class="nav-item<?= $seleccionado ? ' active' : '' ?>" href="/?ruta=<?= $escapar($enlaceModulo) ?>"<?= $seleccionado ? ' aria-current="page"' : '' ?>><?= $icono($enlaceModulo === 'rutas' ? 'route' : 'map-pin') ?><span class="nav-text"><?= $escapar($etiquetaModulo) ?></span><span class="nav-tooltip" aria-hidden="true"><?= $escapar($etiquetaModulo) ?></span></a>
             <?php endforeach; ?>
             <?php endif; ?>
-            <?php foreach (['tarifas' => ['Tarifas', 'ticket', ['ADMINISTRADOR']], 'viajes' => ['Viajes', 'clock', ['ADMINISTRADOR', 'CHECADORA']]] as $enlace => [$etiqueta, $svg, $rolesMenu]): if (!in_array($usuario->rol, $rolesMenu, true)) { continue; } $seleccionado = ($moduloGestion ?? '') === $enlace; ?>
+            <?php foreach (['tarifas' => ['Tarifas', 'ticket', ['ADMINISTRADOR']], 'viajes' => ['Viajes', 'clock', ['ADMINISTRADOR', 'CHECADORA','CAJERO']], 'plantillas'=>['Plantillas','bus-front',['ADMINISTRADOR']]] as $enlace => [$etiqueta, $svg, $rolesMenu]): if (!in_array($usuario->rol, $rolesMenu, true)) { continue; } $seleccionado = ($moduloGestion ?? '') === $enlace; ?>
             <a class="nav-item<?= $seleccionado ? ' active' : '' ?>" href="/?ruta=<?= $enlace ?>"<?= $seleccionado ? ' aria-current="page"' : '' ?>><?= $icono($svg) ?><span class="nav-text"><?= $etiqueta ?></span><span class="nav-tooltip" aria-hidden="true"><?= $etiqueta ?></span></a>
             <?php endforeach; ?>
         </nav>

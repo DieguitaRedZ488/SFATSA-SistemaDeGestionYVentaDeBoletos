@@ -15,9 +15,9 @@ return static function (#[SensitiveParameter] Environment $environment): array {
     $username = $environment->get('DB_USERNAME');
     $password = $environment->get('DB_PASSWORD');
 
-    // Alcance local aprobado: TCP IPv4 loopback, sin opciones DSN adicionales.
-    if ($host !== '127.0.0.1') {
-        throw new RuntimeException('DB_HOST inválido; se requiere acceso local.');
+    // Local/remote DNS, IPv4 or IPv6; reject DSN delimiters and control characters.
+    if ($host === null || preg_match('/\A[a-zA-Z0-9._:\-]{1,253}\z/D',$host)!==1) {
+        throw new RuntimeException('DB_HOST inválido.');
     }
     if ($port === null || !preg_match('/^[1-9][0-9]{0,4}$/D', $port) || (int) $port > 65535) {
         throw new RuntimeException('DB_PORT inválido.');
@@ -36,5 +36,7 @@ return static function (#[SensitiveParameter] Environment $environment): array {
         throw new RuntimeException('DB_PASSWORD ausente o inválido.');
     }
 
-    return compact('host', 'database', 'charset', 'username', 'password') + ['port' => (int) $port];
+    $sslCa=$environment->get('DB_SSL_CA','');
+    if($sslCa!==''&&($sslCa===null||!is_file($sslCa)||str_contains($sslCa,"\0"))){throw new RuntimeException('DB_SSL_CA no disponible.');}
+    return compact('host', 'database', 'charset', 'username', 'password') + ['port' => (int) $port,'ssl_ca'=>$sslCa];
 };

@@ -73,7 +73,7 @@ document.querySelectorAll('[data-tarifas-lote]').forEach((form) => {
         document.querySelector('[data-ruta-completa]').textContent=selector.selectedOptions[0]?.textContent||'Seleccione una ruta.';
         if(!selector.value)return;
         aviso.textContent='Cargando trayectos…';
-        try{const r=await fetch('/?ruta=tarifas.trayectos&id_ruta='+encodeURIComponent(selector.value),{headers:{Accept:'application/json'},cache:'no-store'});if(!r.ok)throw Error();const datos=await r.json();if(actual!==peticion)return;dibujar(datos);aviso.textContent='';}catch{if(actual===peticion)aviso.textContent='No se pudieron cargar los trayectos. Vuelva a seleccionar la ruta o inicie sesión de nuevo.';}
+        try{const base=document.querySelector('meta[name="sfatsa-base"]')?.content||'';const r=await fetch(base+'/?ruta=tarifas.trayectos&id_ruta='+encodeURIComponent(selector.value),{headers:{Accept:'application/json'},cache:'no-store'});if(!r.ok)throw Error();const datos=await r.json();if(actual!==peticion)return;dibujar(datos);aviso.textContent='';}catch{if(actual===peticion)aviso.textContent='No se pudieron cargar los trayectos. Vuelva a seleccionar la ruta o inicie sesión de nuevo.';}
     });
     const inicial=form.elements.fecha_inicial, final=form.elements.fecha_final;
     const fechas=()=>{final.min=inicial.value||inicial.min;final.setCustomValidity(final.value&&inicial.value&&final.value<inicial.value?'La fecha final debe ser igual o posterior a la inicial.':'');};

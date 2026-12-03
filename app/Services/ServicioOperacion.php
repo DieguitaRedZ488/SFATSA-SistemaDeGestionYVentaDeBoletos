@@ -27,7 +27,7 @@ abstract class ServicioOperacion
             $tipos=array_column($opciones['tipos'],null,'id_tipo_servicio');
             $opciones['rutas']=array_values(array_filter($opciones['rutas'],static function(array $ruta)use($tipos,$opciones):bool {
                 $puntos=array_values(array_filter($opciones['puntos'],static fn(array $p):bool=>(int)$p['id_ruta']===(int)$ruta['id_ruta']));
-                return self::recorridoValido($tipos[$ruta['id_tipo_servicio']]['nombre']??'', $puntos);
+                return self::recorridoValido($tipos[$ruta['id_tipo_servicio']]['codigo']??$tipos[$ruta['id_tipo_servicio']]['nombre']??'', $puntos);
             }));
             $ids=array_column($opciones['rutas'],'id_ruta');
             $opciones['puntos']=array_values(array_filter($opciones['puntos'],static fn(array $p):bool=>in_array($p['id_ruta'],$ids,false)&&(int)$p['activo']===1));
@@ -58,10 +58,10 @@ abstract class ServicioOperacion
             throw new ErrorGestionSprint03(['id_ruta'=>'Seleccione una ruta habilitada y su tipo de servicio correspondiente.']);
         }
         $puntos=$this->catalogos->puntos($ruta,true);
-        if(!self::recorridoValido((string)($s['nombre']??''),$puntos)){
+        if(!self::recorridoValido((string)($s['codigo']??$s['nombre']??''),$puntos)){
             throw new ErrorGestionSprint03(['id_ruta'=>'La ruta no tiene un recorrido operativo válido. Revise sus paradas habilitadas y su secuencia.']);
         }
-        return ['id_tipo_servicio'=>$tipoReal,'puntos'=>$puntos];
+        return ['id_tipo_servicio'=>$tipoReal,'puntos'=>$puntos,'historico'=>['ruta'=>$r['nombre'],'codigo_ruta'=>$r['codigo'],'servicio_codigo'=>$s['codigo']??$s['nombre'],'servicio_nombre'=>$s['nombre'],'puntos'=>array_map(static fn($p)=>['id_ruta_parada'=>(int)$p['id_ruta_parada'],'id_parada'=>(int)$p['id_parada'],'orden'=>(int)$p['orden'],'nombre'=>$p['nombre'],'distancia_acumulada_km'=>$p['distancia_acumulada_km']??null],$puntos)]];
     }
     protected static function busqueda(mixed $q): string
     {

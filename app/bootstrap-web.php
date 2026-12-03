@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+require_once dirname(__DIR__).'/config/Environment.php';
+require_once dirname(__DIR__).'/config/Aplicacion.php';
+
 // Carga explícita: no abre conexiones, sesiones ni archivos privados al incluirla.
 foreach ([
+    '/Services/RegistroSeguro.php',
     '/Models/UsuarioAutenticado.php',
     '/Repositories/UsuarioRepository.php',
     '/Repositories/PdoUsuarioRepository.php',
@@ -12,6 +16,7 @@ foreach ([
     '/Repositories/ConductorRepository.php',
     '/Repositories/PdoConductorRepository.php',
     '/Repositories/VehiculoRepository.php',
+    '/Repositories/VehiculoSprint04Repository.php',
     '/Repositories/PdoVehiculoRepository.php',
     '/Repositories/ParadaRepository.php',
     '/Repositories/TipoServicioRepository.php',
@@ -52,12 +57,20 @@ foreach ([
     '/Repositories/TarifaRepository.php',
     '/Repositories/PdoTarifaRepository.php',
     '/Repositories/ViajeRepository.php',
+    '/Repositories/ViajeSprint04Repository.php',
     '/Repositories/PdoViajeRepository.php',
+    '/Repositories/PlantillaRepository.php',
+    '/Repositories/PdoPlantillaRepository.php',
+    '/Repositories/DisponibilidadRepository.php',
+    '/Repositories/PdoDisponibilidadRepository.php',
     '/Services/ErrorGestionSprint03.php',
     '/Services/RelojOperacion.php',
     '/Services/OperacionSprint03Service.php',
     '/Services/ServicioOperacion.php',
     '/Services/TarifaService.php',
+    '/Services/DistribucionAsientos.php',
+    '/Services/PlantillaService.php',
+    '/Services/DisponibilidadService.php',
     '/Services/ViajeService.php',
     '/Http/Respuesta.php',
     '/Http/Vista.php',
@@ -74,6 +87,7 @@ foreach ([
     '/Controllers/OperacionController.php',
     '/Controllers/TarifaController.php',
     '/Controllers/ViajeController.php',
+    '/Controllers/PlantillaController.php',
     '/Http/IntegracionSprint03.php',
 ] as $archivoClase) {
     require_once __DIR__ . $archivoClase;

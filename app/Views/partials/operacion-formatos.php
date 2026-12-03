@@ -1,7 +1,7 @@
 <?php
 // Presentación compartida. Los valores internos y los DATETIME no se modifican.
 $servicioLegible = static fn (mixed $servicio): string => ['DIRECTO' => 'Directo', 'PARADAS_CONTINUAS' => 'Paradas continuas'][(string) $servicio] ?? (string) $servicio;
-$estadosViaje = ['EN_CURSO' => 'En curso', 'FINALIZADO' => 'Finalizado', 'CANCELADO' => 'Cancelado'];
+$estadosViaje = ['PREPARADO'=>'Preparado','EN_CURSO' => 'En curso', 'FINALIZADO' => 'Finalizado', 'CANCELADO' => 'Cancelado'];
 $fechaOperacion = static function (mixed $fecha): string {
     if (!is_string($fecha) || $fecha === '') { return 'Pendiente'; }
     $valor = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $fecha, new \DateTimeZone('America/Mexico_City'));

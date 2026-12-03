@@ -1,0 +1,20 @@
+<?php
+$titulo=isset($valores['id_base'])?'Nueva versión de plantilla':'Crear plantilla';$descripcion='Configure posiciones físicas y asientos comerciales. El conductor no cuenta como pasajero.';$moduloGestion='plantillas';$scriptAsientos=true;require dirname(__DIR__).'/partials/gestion-inicio.php';
+$layout=$valores['distribucion']??'[ {"fila":1,"columna":1,"tipo":"CONDUCTOR","numero":null}, {"fila":2,"columna":1,"tipo":"ASIENTO","numero":1} ]';
+?>
+<a class="btn button button--secondary" href="/?ruta=plantillas">Volver a plantillas</a>
+<?php if($error!==''):?><p class="sfatsa-alert" role="alert"><?= $escapar($error) ?></p><?php endif;?>
+<form class="form-card" method="post" action="/?ruta=plantillas.registrar" data-editor-asientos>
+<input type="hidden" name="csrf" value="<?= $escapar($token) ?>"><input type="hidden" name="id_base" value="<?= $escapar($valores['id_base']??'') ?>">
+<div class="form-card__body"><div class="form-grid">
+<?php foreach(['codigo'=>['Código estable',40],'nombre'=>['Nombre de configuración',120],'marca'=>['Marca',80],'modelo'=>['Modelo / variante',80]]as$c=>[$label,$max]):?><div class="field"><label for="<?= $c ?>"><?= $label ?></label><input class="form-control field__control" id="<?= $c ?>" name="<?= $c ?>" required maxlength="<?= $max ?>" value="<?= $escapar($valores[$c]??'') ?>"<?= $c==='codigo'&&isset($valores['id_base'])?' readonly':'' ?>></div><?php endforeach;?>
+<div class="field"><label for="capacidad">Capacidad comercial</label><input class="form-control field__control" id="capacidad" name="capacidad" type="number" min="1" max="30" required value="<?= $escapar($valores['capacidad']??1) ?>"></div>
+<div class="field"><label for="demostrativa">Uso</label><select class="form-select field__control" name="demostrativa" id="demostrativa"><option value="0">Configuración personalizada para verificar</option><option value="1"<?= (string)($valores['demostrativa']??'0')==='1'?' selected':'' ?>>Demostrativa · no acredita configuración real</option></select></div></div>
+<p class="form-note">Los valores iniciales ilustran el editor; no describen ningún vehículo. Verifique la configuración real antes de asociarla a una unidad.</p>
+<section class="seat-editor" data-editor-visual hidden aria-label="Editor visual de distribución">
+<div class="form-grid"><div class="field"><label for="editor-filas">Filas</label><input class="form-control" id="editor-filas" type="number" min="1" max="20" value="5" data-filas></div><div class="field"><label for="editor-columnas">Columnas</label><input class="form-control" id="editor-columnas" type="number" min="1" max="8" value="4" data-columnas></div><div class="field"><label for="editor-tipo">Elemento a colocar</label><select class="form-select" id="editor-tipo" data-tipo><option value="ASIENTO">Asiento</option><option value="CONDUCTOR">Conductor</option><option value="PASILLO">Pasillo</option><option value="PUERTA">Puerta</option><option value="VACIO">Eliminar elemento</option></select></div><div class="field"><label for="editor-numero">Número del siguiente asiento</label><input class="form-control" id="editor-numero" type="number" min="1" max="999" value="1" data-numero></div></div>
+<p>Seleccione un elemento y pulse una posición. Reducir filas o columnas no elimina elementos existentes.</p><div class="seat-scroll"><div class="seat-map" data-editor-grid></div></div><p role="status" aria-live="polite" data-editor-status></p>
+</section>
+<div class="field"><label for="distribucion">Definición de distribución</label><textarea class="form-control" id="distribucion" name="distribucion" rows="8" required maxlength="30000" data-distribucion><?= $escapar($layout) ?></textarea><p class="field-help">El editor actualiza esta definición. También puede editarla y aplicar sus cambios al mapa.</p><button class="btn button button--secondary" type="button" data-cargar-json hidden>Aplicar definición al editor</button></div>
+</div><div class="form-card__footer"><button class="btn button button--primary" type="submit">Guardar nueva versión</button></div></form>
+<?php require dirname(__DIR__).'/partials/gestion-fin.php';?>

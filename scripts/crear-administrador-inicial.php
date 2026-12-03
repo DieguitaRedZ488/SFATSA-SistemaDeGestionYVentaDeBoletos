@@ -20,21 +20,19 @@ try {
     require_once $raizProyecto . '/app/Services/AdministradorInicialService.php';
     require_once $raizProyecto . '/app/Console/Terminal.php';
     require_once $raizProyecto . '/app/Console/TerminalWindows.php';
+    require_once $raizProyecto . '/app/Console/TerminalPosix.php';
     require_once $raizProyecto . '/app/Console/CrearAdministradorInicialCommand.php';
     set_error_handler(static function (): never {
         throw new SFATSA\Services\ErrorAdministradorInicial();
     });
 
     $command = new SFATSA\Console\CrearAdministradorInicialCommand(
-        new SFATSA\Console\TerminalWindows(),
+        PHP_OS_FAMILY==='Windows'?new SFATSA\Console\TerminalWindows():new SFATSA\Console\TerminalPosix(),
         static function () use ($raizProyecto): SFATSA\Services\AdministradorInicialService {
             require_once $raizProyecto . '/config/Environment.php';
             require_once $raizProyecto . '/app/Repositories/ConnectionFactory.php';
             $validarConfiguracion = require $raizProyecto . '/config/database.php';
             $configuracion = $validarConfiguracion(new SFATSA\Config\Environment($raizProyecto . '/.env'));
-            if ($configuracion['database'] !== 'sfatza') {
-                throw new SFATSA\Services\ErrorAdministradorInicial();
-            }
             return new SFATSA\Services\AdministradorInicialService(
                 new SFATSA\Repositories\PdoAdministradorInicialRepository(
                     (new SFATSA\Repositories\ConnectionFactory($configuracion))->create()

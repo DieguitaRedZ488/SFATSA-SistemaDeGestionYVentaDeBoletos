@@ -18,10 +18,10 @@ final class Respuesta
     public static function redirigir(string $destino): self
     {
         if (!in_array($destino, ['/', '/?ruta=inicio', '/?ruta=usuarios', '/?ruta=conductores', '/?ruta=vehiculos',
-            '/?ruta=paradas', '/?ruta=tipos-servicio', '/?ruta=rutas', '/?ruta=tarifas', '/?ruta=viajes'], true)) {
+            '/?ruta=paradas', '/?ruta=tipos-servicio', '/?ruta=rutas', '/?ruta=tarifas', '/?ruta=viajes','/?ruta=plantillas'], true)) {
             throw new InvalidArgumentException('Destino de redirección no permitido.');
         }
-        return new self('', 303, ['Location' => $destino]);
+        return new self('', 303, ['Location' => class_exists(\SFATSA\Config\Aplicacion::class)?\SFATSA\Config\Aplicacion::url($destino):$destino]);
     }
 
     public function enviar(): void

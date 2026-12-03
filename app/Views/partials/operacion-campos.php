@@ -8,7 +8,7 @@ $select = static function (string $campo,string $etiqueta,array $filas,string $c
     if($valor!==''&&!in_array($valor,array_map('strval',array_column($filas,$clave)),true)){echo '<option value="'.$escapar($valor).'" selected disabled>Opción no disponible; seleccione otra</option>';}
     foreach($filas as$f){
         $texto=$nombre($f);
-        echo '<option value="'.(int)$f[$clave].'"'.($valor===(string)$f[$clave]?' selected':'').(isset($f['id_ruta'])?' data-ruta="'.(int)$f['id_ruta'].'"':'').(isset($f['id_tipo_servicio'])?' data-tipo="'.(int)$f['id_tipo_servicio'].'"':'').(isset($f['servicio'])?' data-servicio="'.$escapar($f['servicio']).'"':'').(isset($f['orden'])?' data-orden="'.(int)$f['orden'].'"':'').(isset($f['id_parada'])?' data-nombre="'.$escapar($f['nombre']).'"':'').' title="'.$escapar($texto).'">'.$escapar($texto).'</option>';
+        echo '<option value="'.(int)$f[$clave].'"'.($valor===(string)$f[$clave]?' selected':'').(isset($f['id_ruta'])?' data-ruta="'.(int)$f['id_ruta'].'"':'').(isset($f['id_tipo_servicio'])?' data-tipo="'.(int)$f['id_tipo_servicio'].'"':'').(isset($f['servicio'])?' data-servicio="'.$escapar($f['servicio_codigo']??$f['servicio']).'"':'').(isset($f['orden'])?' data-orden="'.(int)$f['orden'].'"':'').(isset($f['id_parada'])?' data-nombre="'.$escapar($f['nombre']).'"':'').' title="'.$escapar($texto).'">'.$escapar($texto).'</option>';
     }
     echo '</select>';
     if(in_array($campo,['id_ruta','id_origen_ruta_parada','id_destino_ruta_parada'],true)){

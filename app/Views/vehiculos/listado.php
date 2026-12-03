@@ -27,7 +27,7 @@ require dirname(__DIR__) . '/partials/gestion-inicio.php';
     <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla de vehículos" aria-describedby="tabla-ayuda">
         <table class="table usuarios-table mb-0">
             <caption class="visually-hidden">Vehículos<?= $busqueda !== '' ? ' que coinciden con la búsqueda' : ' registrados' ?> y su estado actual.</caption>
-            <thead><tr><th scope="col">Número económico</th><th scope="col">Placa</th><th scope="col">Descripción</th><th scope="col">Capacidad</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+            <thead><tr><th scope="col">Número económico</th><th scope="col">Placa</th><th scope="col">Descripción</th><th scope="col">Capacidad</th><th scope="col">Configuración física</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
             <tbody>
             <?php foreach ($vehiculos as $vehiculo): $id = (int) $vehiculo['id_vehiculo']; $activo = $vehiculo['estado'] === 'ACTIVO'; ?>
                 <tr>
@@ -35,6 +35,7 @@ require dirname(__DIR__) . '/partials/gestion-inicio.php';
                     <td class="nombre-usuario"><?= $escapar($vehiculo['placa']) ?></td>
                     <td class="nombre-completo"><?= $escapar($vehiculo['descripcion'] ?? 'Sin descripción registrada') ?></td>
                     <td><?= $escapar($vehiculo['capacidad']) ?> pasajeros</td>
+                    <td><?= $escapar(trim(($vehiculo['marca']??'').' '.($vehiculo['modelo']??''))?:'Marca y modelo pendientes') ?><br><?= (int)($vehiculo['configuracion_verificada']??0)===1?'Verificada':'Pendiente de verificación' ?></td>
                     <td><span class="status <?= $activo ? 'status--activo' : 'status--inactivo' ?>"><span class="status__icon" aria-hidden="true"><?= $icono($activo ? 'check-circle' : 'x-circle') ?></span><?= $activo ? 'Habilitado' : 'Deshabilitado' ?></span></td>
                     <td><div class="table-actions"><a class="text-action" href="/?ruta=vehiculos.editar&amp;id=<?= $id ?>" aria-label="Editar vehículo <?= $escapar($vehiculo['numero_economico']) ?>"><?= $icono('pencil') ?> Editar</a><a class="text-action" href="/?ruta=vehiculos.estado&amp;id=<?= $id ?>&amp;estado=<?= $activo ? 'INACTIVO' : 'ACTIVO' ?>" aria-label="<?= $activo ? 'Deshabilitar' : 'Habilitar' ?> vehículo <?= $escapar($vehiculo['numero_economico']) ?>"><?= $activo ? 'Deshabilitar' : 'Habilitar' ?></a><a class="text-action text-action--danger" href="/?ruta=vehiculos.eliminar&amp;id=<?= $id ?>" aria-label="Eliminar vehículo <?= $escapar($vehiculo['numero_economico']) ?>"><?= $icono('trash') ?> Eliminar</a></div></td>
                 </tr>

@@ -20,7 +20,7 @@ final class SesionPhp implements SessionStore
         session_name('SFATSA_SESSION');
         session_set_cookie_params([
             'lifetime' => 0,
-            'path' => '/',
+            'path' => class_exists(\SFATSA\Config\Aplicacion::class)?\SFATSA\Config\Aplicacion::basePath():'/',
             'secure' => $https,
             'httponly' => true,
             'samesite' => 'Lax',

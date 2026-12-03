@@ -1,0 +1,7 @@
+<?php
+$labels=['salida'=>'Confirmar salida','llegada'=>'Registrar llegada','cancelar'=>'Cancelar viaje preparado'];$titulo=$labels[$accion];$descripcion='Revise el viaje antes de confirmar. La operación se validará nuevamente al guardar.';$moduloGestion='viajes';require dirname(__DIR__).'/partials/gestion-inicio.php';require dirname(__DIR__).'/partials/viaje-datos.php';
+?>
+<form class="form-card" method="post" action="/?ruta=viajes.<?= $accion ?>&amp;id=<?= (int)$viaje['id_viaje'] ?>"><input type="hidden" name="csrf" value="<?= $escapar($token) ?>"><div class="form-card__body">
+<?php if($accion==='cancelar'):?><p>Solo se permite cancelar viajes preparados sin boletos. El registro y el motivo se conservarán.</p><div class="field"><label for="motivo">Motivo de cancelación</label><textarea class="form-control" name="motivo" id="motivo" required maxlength="255"></textarea></div><?php elseif($accion==='salida'):?><p>Al confirmar se registra la salida efectiva y se cierra la posibilidad de vender boletos para este viaje.</p><?php endif;?>
+<label class="confirm-check"><input type="checkbox" name="confirmacion" value="1" required> Confirmo esta operación para el viaje #<?= (int)$viaje['id_viaje'] ?>.</label></div><div class="form-card__footer"><a class="btn button button--secondary" href="/?ruta=viajes.detalle&amp;id=<?= (int)$viaje['id_viaje'] ?>">Volver</a><button class="btn button button--primary" type="submit"><?= $escapar($titulo) ?></button></div></form>
+<?php require dirname(__DIR__).'/partials/gestion-fin.php';?>

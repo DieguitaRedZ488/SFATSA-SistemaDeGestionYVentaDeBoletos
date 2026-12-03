@@ -10,8 +10,8 @@ require dirname(__DIR__) . '/partials/gestion-inicio.php';
     <span class="eyebrow">REVISIÓN PREVIA · SIN REGISTRAR</span>
     <h2 id="vehiculo-title">Vehículo <?= $escapar($datos['numero_economico']) ?></h2>
     <dl>
-        <?php foreach (['numero_economico' => 'Número económico', 'placa' => 'Placa', 'descripcion' => 'Descripción', 'capacidad' => 'Capacidad (pasajeros)'] as $campo => $etiqueta): ?>
-        <div><dt><?= $etiqueta ?></dt><dd><?= $escapar($datos[$campo]) ?></dd></div>
+        <?php foreach (['numero_economico' => 'Número económico', 'placa' => 'Placa', 'descripcion' => 'Descripción', 'capacidad' => 'Capacidad comercial','marca'=>'Marca','modelo'=>'Modelo','anio'=>'Año','id_plantilla'=>'Plantilla','configuracion_verificada'=>'Configuración verificada (1 = sí)'] as $campo => $etiqueta): ?>
+        <div><dt><?= $etiqueta ?></dt><dd><?= $escapar($datos[$campo]??'Pendiente') ?></dd></div>
         <?php endforeach; ?>
         <div><dt>Estado inicial</dt><dd><span class="status <?= $datos['estado'] === 'ACTIVO' ? 'status--activo' : 'status--inactivo' ?>"><span class="status__icon" aria-hidden="true"><?= $icono($datos['estado'] === 'ACTIVO' ? 'check-circle' : 'x-circle') ?></span><?= $datos['estado'] === 'ACTIVO' ? 'Habilitado' : 'Deshabilitado' ?></span></dd></div>
     </dl>

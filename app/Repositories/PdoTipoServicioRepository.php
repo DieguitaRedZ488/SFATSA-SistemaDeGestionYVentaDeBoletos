@@ -8,7 +8,7 @@ final class PdoTipoServicioRepository extends PdoRepositorioHU04 implements Tipo
 {
     protected const TABLA = 'tipo_servicio';
     protected const ID = 'id_tipo_servicio';
-    protected const COLUMNAS = 'id_tipo_servicio, nombre, controla_capacidad, activo';
+    protected const COLUMNAS = 'id_tipo_servicio, nombre, codigo, controla_capacidad, activo';
 
     public function listar(string $busqueda): array { return $this->listarFilas($busqueda, ['nombre']); }
     public function buscar(int $idTipoServicio, bool $bloquear = false): ?array { return $this->buscarFila($idTipoServicio, $bloquear); }
@@ -23,7 +23,7 @@ final class PdoTipoServicioRepository extends PdoRepositorioHU04 implements Tipo
 
     public function insertar(array $datos): int
     {
-        return $this->insertarId('INSERT INTO tipo_servicio (nombre, controla_capacidad, activo) VALUES (:nombre, 1, 1)', ['nombre' => $datos['nombre']]);
+        return $this->insertarId('INSERT INTO tipo_servicio (nombre,codigo,controla_capacidad,activo) VALUES (:nombre,:codigo,1,1)', ['nombre'=>$datos['nombre'],'codigo'=>'PERSONALIZADO_'.strtoupper(bin2hex(random_bytes(8)))]);
     }
 
     public function actualizarNombre(int $idTipoServicio, string $nombre): void

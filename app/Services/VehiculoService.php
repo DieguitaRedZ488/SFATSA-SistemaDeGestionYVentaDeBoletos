@@ -13,7 +13,8 @@ final class VehiculoService
 {
     public function __construct(
         private readonly VehiculoRepository $repository,
-        private readonly OperacionAdministrativaService $operaciones
+        private readonly OperacionAdministrativaService $operaciones,
+        private readonly ?\SFATSA\Repositories\PlantillaRepository $plantillas=null
     ) {
     }
 
@@ -107,7 +108,30 @@ final class VehiculoService
         if ($errores !== []) {
             throw new ErrorGestionVehiculos($errores);
         }
+        if($this->plantillas!==null){
+            foreach(['marca','modelo']as$c){$valor=$entrada[$c]??'';$datos[$c]=$valor===''&&!$alta?null:$this->texto($valor,80,$c);}
+            $anio=$entrada['anio']??'';$datos['anio']=$anio===''&&!$alta?null:filter_var($anio,FILTER_VALIDATE_INT,['options'=>['min_range'=>1900,'max_range'=>(int)date('Y')+1]]);
+            if($datos['anio']===false){throw new ErrorGestionVehiculos(['anio'=>'Indique un año válido.']);}
+            $datos['id_plantilla']=($entrada['id_plantilla']??'')===''?null:self::id($entrada['id_plantilla']);
+            if(!in_array($entrada['configuracion_verificada']??'0',['0','1',0,1],true)){throw new ErrorGestionVehiculos([], 'Verificación no válida.');}
+            $datos['configuracion_verificada']=(int)($entrada['configuracion_verificada']??0);
+        }
         return $datos;
+    }
+    public function plantillas(): array {return $this->plantillas?->listar()??[];}
+    private function verificarConfiguracion(array $datos,int $actor): array
+    {
+        if($this->plantillas===null){return $datos;}
+        if($datos['id_plantilla']!==null){
+            $p=$this->plantillas->buscar($datos['id_plantilla'],true);
+            if($p===null||(int)$p['capacidad']!==$datos['capacidad']||mb_strtoupper($p['marca'])!==mb_strtoupper($datos['marca']??'')||mb_strtoupper($p['modelo'])!==mb_strtoupper($datos['modelo']??'')){
+                throw new ErrorGestionVehiculos(['id_plantilla'=>'Seleccione una plantilla compatible con marca, modelo y capacidad.']);
+            }
+            if($datos['configuracion_verificada']===1&&(int)$p['demostrativa']===1){throw new ErrorGestionVehiculos(['id_plantilla'=>'Una plantilla demostrativa no acredita una configuración real.']);}
+            try{DistribucionAsientos::validar($p['distribucion'],$datos['capacidad']);}catch(ErrorGestionSprint03){throw new ErrorGestionVehiculos(['id_plantilla'=>'La distribución no es válida.']);}
+        }
+        if($datos['configuracion_verificada']===1&&($datos['id_plantilla']===null||!$datos['marca']||!$datos['modelo']||!$datos['anio'])){throw new ErrorGestionVehiculos(['configuracion_verificada'=>'Complete los datos y confirme una plantilla física real.']);}
+        return $datos+['fecha_verificacion'=>$datos['configuracion_verificada']===1?(new RelojOperacion())->ahora():null,'id_usuario_verificacion'=>$datos['configuracion_verificada']===1?$actor:null];
     }
 
     private function leer(Closure $lectura): mixed
@@ -238,7 +262,8 @@ final class VehiculoService
             throw new ErrorGestionVehiculos([], 'Confirme el resumen del vehículo antes de registrarlo.');
         }
         $datos = $this->validar($entrada, true);
-        $this->operar($idActor, function () use ($datos): void {
+        $this->operar($idActor, function () use ($datos,$idActor): void {
+            $datos=$this->verificarConfiguracion($datos,$idActor);
             $this->comprobarUnicos($datos);
             $this->repository->insertar($datos);
         });
@@ -248,13 +273,17 @@ final class VehiculoService
     {
         $idVehiculo = self::id($idVehiculo);
         $datos = $this->validar($entrada, false);
-        $this->operar($idActor, function () use ($idVehiculo, $datos): void {
+        $this->operar($idActor, function () use ($idVehiculo, $datos,$idActor): void {
             $fila = $this->repository->buscar($idVehiculo, true);
             if ($fila === null) {
                 throw new ErrorGestionVehiculos([], 'No se encontró el vehículo solicitado.', 404);
             }
             // No convertir ni sobrescribir silenciosamente un estado heredado incompatible.
             self::estado($fila['estado']);
+            if($this->repository instanceof \SFATSA\Repositories\VehiculoSprint04Repository && $this->repository->tieneViajesAbiertos($idVehiculo)){
+                foreach(['capacidad','id_plantilla','configuracion_verificada','marca','modelo','anio']as$c){if(array_key_exists($c,$datos)&&(string)$datos[$c]!==(string)($fila[$c]??'')){throw new ErrorGestionVehiculos([], 'No cambie la configuración de un vehículo con viajes abiertos.',409);}}
+            }
+            $datos=$this->verificarConfiguracion($datos,$idActor);
             $this->comprobarUnicos($datos, $idVehiculo);
             $this->repository->actualizar($idVehiculo, $datos);
         });
@@ -273,6 +302,7 @@ final class VehiculoService
                 throw new ErrorGestionVehiculos([], 'No se encontró el vehículo solicitado.', 404);
             }
             $anterior = self::estado($fila['estado']);
+            if($nuevoEstado==='INACTIVO'&&$this->repository instanceof \SFATSA\Repositories\VehiculoSprint04Repository&&$this->repository->tieneViajesAbiertos($idVehiculo)){throw new ErrorGestionVehiculos([], 'El vehículo tiene un viaje preparado o en curso.',409);}
             if ($anterior === $nuevoEstado) {
                 throw new ErrorGestionVehiculos([], 'El vehículo ya tiene el estado solicitado. No se realizaron cambios.', 409);
             }

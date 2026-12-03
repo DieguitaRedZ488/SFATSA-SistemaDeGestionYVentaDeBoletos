@@ -12,14 +12,14 @@ abstract class OperacionController
 {
     protected const MODULO='';
     public function __construct(private readonly Closure $usuarioActual,protected readonly Closure $crearServicio,protected readonly CsrfService $csrf,protected readonly SessionStore $store,private readonly Vista $vista,private readonly AutorizacionService $autorizacion){}
-    protected function ejecutar(Closure $operacion): Respuesta
+    protected function ejecutar(Closure $operacion,bool $consulta=false): Respuesta
     {
         try{
             $u=($this->usuarioActual)();if($u===null){return Respuesta::redirigir('/');}
-            $permiso=static::MODULO==='tarifas'?$this->autorizacion->puedeGestionar($u):$this->autorizacion->puedeControlarViajes($u);
+            $permiso=in_array(static::MODULO,['tarifas','plantillas'],true)?$this->autorizacion->puedeGestionar($u):($consulta?$this->autorizacion->puedeConsultarViajes($u):$this->autorizacion->puedeControlarViajes($u));
             if(!$permiso){return $this->mensaje('Su rol no permite realizar esta operación.',403);}
             return $operacion($u);
-        }catch(ErrorGestionSprint03 $e){return $this->mensaje($e->getMessage(),$e->estado);}catch(\Throwable){return $this->mensaje('No se pudo procesar la solicitud. Consulte el listado antes de repetir.',503);}
+        }catch(ErrorGestionSprint03 $e){return $this->mensaje($e->getMessage(),$e->estado);}catch(\Throwable $e){\SFATSA\Services\RegistroSeguro::error('controlador_operativo',$e);return $this->mensaje('No se pudo procesar la solicitud. Consulte el listado antes de repetir.',503);}
     }
     protected function vista(string $nombre,array $datos,int $estado=200): Respuesta { return new Respuesta($this->vista->renderizar($nombre,$datos),$estado); }
     protected function mensaje(string $mensaje,int $estado): Respuesta {return $this->vista('mensaje',['titulo'=>'Operación de transporte','mensaje'=>$mensaje],$estado);}

@@ -7,9 +7,9 @@ namespace SFATSA\Repositories;
 use PDO;
 use RuntimeException;
 
-final class PdoVehiculoRepository implements VehiculoRepository
+final class PdoVehiculoRepository implements VehiculoSprint04Repository
 {
-    private const COLUMNAS = 'id_vehiculo, numero_economico, placa, descripcion, capacidad, estado';
+    private const COLUMNAS = 'id_vehiculo, numero_economico, placa, descripcion, capacidad, estado, marca, modelo, anio, id_plantilla, configuracion_verificada, fecha_verificacion, id_usuario_verificacion';
 
     public function __construct(private readonly PDO $connection)
     {
@@ -66,30 +66,22 @@ final class PdoVehiculoRepository implements VehiculoRepository
 
     public function insertar(array $datos): void
     {
-        $statement = $this->connection->prepare(
-            'INSERT INTO vehiculo (numero_economico, placa, descripcion, capacidad, estado)'
-            . ' VALUES (:numero_economico, :placa, :descripcion, :capacidad, :estado)'
-        );
-        $statement->execute([
-            'numero_economico' => $datos['numero_economico'], 'placa' => $datos['placa'],
-            'descripcion' => $datos['descripcion'], 'capacidad' => $datos['capacidad'], 'estado' => $datos['estado'],
-        ]);
-        if ($statement->rowCount() !== 1) {
-            throw new RuntimeException('Operación no disponible.');
-        }
+        $campos=['numero_economico','placa','descripcion','capacidad','estado'];
+        if(array_key_exists('configuracion_verificada',$datos)){$campos=[...$campos,...array_keys($this->configuracion($datos))];$datos=array_replace($datos,$this->configuracion($datos));}
+        $parametros=array_intersect_key($datos,array_flip($campos));
+        $statement=$this->connection->prepare('INSERT INTO vehiculo ('.implode(',',$campos).') VALUES (:'.implode(',:',$campos).')');
+        $statement->execute($parametros);
+        if($statement->rowCount()!==1){throw new RuntimeException('Operación no disponible.');}
     }
 
-    public function actualizar(int $idVehiculo, array $datos): void
+    public function actualizar(int $idVehiculo,array $datos): void
     {
-        $statement = $this->connection->prepare(
-            'UPDATE vehiculo SET numero_economico = :numero_economico, placa = :placa,'
-            . ' descripcion = :descripcion, capacidad = :capacidad WHERE id_vehiculo = :id_vehiculo'
-        );
-        $statement->execute([
-            'numero_economico' => $datos['numero_economico'], 'placa' => $datos['placa'],
-            'descripcion' => $datos['descripcion'], 'capacidad' => $datos['capacidad'], 'id_vehiculo' => $idVehiculo,
-        ]);
-        // Los mismos valores son válidos; el servicio comprobó existencia bajo bloqueo.
+        $campos=['numero_economico','placa','descripcion','capacidad'];
+        // Omitted metadata must remain unchanged for existing repository callers.
+        if(array_key_exists('configuracion_verificada',$datos)){$campos=[...$campos,...array_keys($this->configuracion($datos))];$datos=array_replace($datos,$this->configuracion($datos));}
+        $asignaciones=array_map(static fn($c)=>$c.' = :'.$c,$campos);
+        $statement=$this->connection->prepare('UPDATE vehiculo SET '.implode(', ',$asignaciones).' WHERE id_vehiculo = :id_vehiculo');
+        $statement->execute(array_intersect_key($datos,array_flip($campos))+['id_vehiculo'=>$idVehiculo]);
     }
 
     public function cambiarEstado(int $idVehiculo, string $nuevoEstado, string $estadoAnterior): void
@@ -133,6 +125,14 @@ final class PdoVehiculoRepository implements VehiculoRepository
         $statement = $this->connection->prepare('SELECT id_viaje FROM viaje WHERE id_vehiculo = :id LIMIT 1');
         $statement->execute(['id' => $idVehiculo]);
         return $statement->fetch() !== false;
+    }
+    private function configuracion(array $d): array
+    {
+        return array_replace(['marca'=>null,'modelo'=>null,'anio'=>null,'id_plantilla'=>null,'configuracion_verificada'=>0,'fecha_verificacion'=>null,'id_usuario_verificacion'=>null],array_intersect_key($d,array_flip(['marca','modelo','anio','id_plantilla','configuracion_verificada','fecha_verificacion','id_usuario_verificacion'])));
+    }
+    public function tieneViajesAbiertos(int $id): bool
+    {
+        $st=$this->connection->prepare("SELECT id_viaje FROM viaje WHERE id_vehiculo=:id AND estado IN ('PREPARADO','EN_CURSO') LIMIT 1 FOR UPDATE");$st->execute(['id'=>$id]);return $st->fetch()!==false;
     }
 
     public function tieneMantenimientos(int $idVehiculo): bool

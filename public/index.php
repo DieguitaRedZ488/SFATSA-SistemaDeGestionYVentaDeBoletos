@@ -14,11 +14,13 @@ header('Referrer-Policy: same-origin');
 header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
 
 try {
+    if(is_file(dirname(__DIR__).'/database/.sprint04-maintenance')){http_response_code(503);header('Retry-After: 60');echo 'SFATSA: mantenimiento local en curso.';exit;}
     require_once dirname(__DIR__) . '/app/bootstrap-web.php';
+    SFATSA\Config\Aplicacion::configurar(new SFATSA\Config\Environment(dirname(__DIR__).'/.env'));
     set_error_handler(static function (): never {
         throw new RuntimeException('No se pudo procesar la solicitud.');
     });
-    $https = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== ''
+    $https = SFATSA\Config\Aplicacion::https() || isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== ''
         && strtolower((string) $_SERVER['HTTPS']) !== 'off';
     $store = new SFATSA\Security\SesionPhp($https);
     $sesion = new SFATSA\Services\SesionService($store);
@@ -29,9 +31,6 @@ try {
             require_once dirname(__DIR__) . '/config/Environment.php';
             $validarConfiguracion = require dirname(__DIR__) . '/config/database.php';
             $configuracion = $validarConfiguracion(new SFATSA\Config\Environment(dirname(__DIR__) . '/.env'));
-            if ($configuracion['database'] !== 'sfatza') {
-                throw new RuntimeException('Configuración no disponible.');
-            }
             $conexion = (new SFATSA\Repositories\ConnectionFactory($configuracion))->create();
         }
         return $conexion;
@@ -59,7 +58,11 @@ try {
     }
     $ruta = $_GET['ruta'] ?? 'login';
     $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-    if (is_string($ruta) && SFATSA\Http\IntegracionSprint03::esRuta($ruta)) {
+    if(is_string($ruta) && explode('.',$ruta,2)[0]==='plantillas'){
+        $crearPlantillas=static function()use($crearConexion){$pdo=$crearConexion();return new SFATSA\Services\PlantillaService(new SFATSA\Repositories\PdoPlantillaRepository($pdo),new SFATSA\Services\OperacionSprint03Service(new SFATSA\Repositories\PdoGestionUsuarioRepository($pdo)),new SFATSA\Services\RelojOperacion());};
+        $pc=new SFATSA\Controllers\PlantillaController(static fn()=>$controller->usuarioActual(),$crearPlantillas,$csrf,$store,new SFATSA\Http\Vista(),new SFATSA\Services\AutorizacionService());
+        if(!isset($routes[$ruta])){$respuesta=new SFATSA\Http\Respuesta('Página no encontrada.',404);}elseif(!isset($routes[$ruta][$metodo])){$respuesta=new SFATSA\Http\Respuesta('Método no permitido.',405,['Allow'=>implode(', ',array_keys($routes[$ruta]))]);}else{$accion=$routes[$ruta][$metodo][1];$respuesta=$metodo==='POST'?$pc->$accion($_POST,$_GET):$pc->$accion($_GET);}
+    } elseif (is_string($ruta) && SFATSA\Http\IntegracionSprint03::esRuta($ruta)) {
         $respuesta = SFATSA\Http\IntegracionSprint03::atender($routes, $ruta, $metodo, $_GET, $_POST,
             static fn (string $modulo) => SFATSA\Http\IntegracionSprint03::controlador(
                 $modulo, static fn () => $controller->usuarioActual(), $crearConexion, $csrf, $store
@@ -112,7 +115,8 @@ try {
                             new SFATSA\Repositories\PdoVehiculoRepository($pdo),
                             new SFATSA\Services\OperacionAdministrativaService(
                                 new SFATSA\Repositories\PdoGestionUsuarioRepository($pdo)
-                            )
+                            ),
+                            new SFATSA\Repositories\PdoPlantillaRepository($pdo)
                         );
                     }
                     return $servicioVehiculos;
@@ -142,7 +146,8 @@ try {
         }
     }
     $respuesta->enviar();
-} catch (Throwable) {
+} catch (Throwable $error) {
+    if(class_exists(SFATSA\Services\RegistroSeguro::class)){SFATSA\Services\RegistroSeguro::error('solicitud_fallida',$error);}
     http_response_code(503);
     // No registrar la excepción original: puede incluir configuración o argumentos.
     try {

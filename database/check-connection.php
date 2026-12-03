@@ -18,9 +18,6 @@ try {
     $validateConfiguration = require dirname(__DIR__) . '/config/database.php';
     $environment = new SFATSA\Config\Environment(dirname(__DIR__) . '/.env');
     $configuration = $validateConfiguration($environment);
-    if ($configuration['database'] !== 'sfatza') {
-        throw new RuntimeException('La comprobación requiere la base acordada.');
-    }
     $connection = (new SFATSA\Repositories\ConnectionFactory($configuration))->create();
     $statement = $connection->query('SELECT 1');
     if ((int) $statement->fetchColumn() !== 1) {

@@ -32,6 +32,7 @@ final class OperacionSprint03Service
             try { if ($iniciada && $this->usuarios->enTransaccion()) { $this->usuarios->revertirTransaccion(); } }
             catch (Throwable) { throw new ErrorGestionSprint03([], 'No se pudo confirmar el resultado. Consulte el listado antes de repetir.', 503); }
             if ($e instanceof ErrorGestionSprint03) { throw $e; }
+            if(class_exists(RegistroSeguro::class)){RegistroSeguro::error('operacion_rechazada',$e);}
             if ($e instanceof \PDOException && in_array((int) ($e->errorInfo[1] ?? 0), [1062, 1205, 1213, 1451, 1452], true)) {
                 throw new ErrorGestionSprint03([], 'La información cambió o está siendo utilizada. Consulte nuevamente.', 409);
             }
