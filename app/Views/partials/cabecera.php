@@ -28,5 +28,6 @@
     <?php endif; ?>
 <?php if(in_array($moduloGestion??'',['vehiculos','plantillas','viajes'],true)):?><link rel="stylesheet" href="/assets/css/asientos.css"><?php endif;?>
 <?php if($scriptAsientos??false):?><script src="/assets/js/asientos.js" defer></script><?php endif;?>
+<?php if ($estilosUsuarios ?? false): ?><link rel="stylesheet" href="/assets/css/gestion-compartida.css"><?php endif;?>
 </head>
 <body class="<?= $escapar($claseBody ?? '') ?>">

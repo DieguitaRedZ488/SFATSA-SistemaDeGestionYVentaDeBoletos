@@ -2,6 +2,7 @@
 $paginacion = $paginacion ?? ['pagina' => 1, 'paginas' => 1, 'total' => 0];
 $paginaActual = (int) $paginacion['pagina'];
 $paginasTotales = (int) $paginacion['paginas'];
+if($paginasTotales<=1){return;}
 $filtrosPublicos = array_diff_key($filtros, array_flip(['ahora', 'por_pagina']));
 $enlacePagina = static fn (int $pagina): string => '/?' . http_build_query(['ruta' => $moduloGestion] + array_replace($filtrosPublicos, ['pagina' => $pagina]));
 ?>

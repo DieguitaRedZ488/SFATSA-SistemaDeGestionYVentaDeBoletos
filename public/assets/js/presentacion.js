@@ -142,3 +142,21 @@
         dialog.remove();
     }
 })();
+
+
+// Tablas recientes: conserva la semántica y agrupa cada valor con su encabezado en móvil.
+// No altera formularios, eventos, valores ni destinos de los enlaces.
+document.querySelectorAll('table.record-table').forEach(table => {
+    const headings = [...(table.tHead?.rows[0]?.cells ?? [])].map(cell => cell.textContent.trim());
+    if (!headings.length) return;
+    [...table.tBodies].forEach(body => [...body.rows].forEach(row => {
+        [...row.cells].forEach((cell, index) => {
+            if (cell.colSpan !== 1) return;
+            cell.dataset.label = headings[index] ?? '';
+            const content = document.createElement('div');
+            while (cell.firstChild) content.append(cell.firstChild);
+            cell.append(content);
+        });
+    }));
+    table.classList.add('record-table--responsive');
+});

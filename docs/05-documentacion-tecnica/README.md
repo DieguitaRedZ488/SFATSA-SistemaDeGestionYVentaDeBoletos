@@ -10,6 +10,7 @@ Esta sección contiene guías públicas para instalar, entender y operar la impl
 
 - [Guía manual de aceptación de los seis sprints](general/aceptacion-manual.md)
 - [Requisitos del futuro hosting e instalación](general/hosting-requisitos.md)
+- [Informe final de integración, datos DEMO y homologación visual](general/aceptacion-informe.md)
 - [Instalación en Windows/XAMPP](general/instalacion-windows-xampp.md)
 - [Configuración local de Apache](general/configuracion-apache-local.md)
 - [Conexión PDO local](general/conexion-pdo-local.md)

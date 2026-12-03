@@ -1,4 +1,5 @@
 <?php
+require __DIR__.'/operacion-formatos.php';
 $esInicio = ($moduloGestion ?? '') === 'inicio';
 $esAdministrador = $usuario->rol === 'ADMINISTRADOR';
 $esConductores = ($moduloGestion ?? 'usuarios') === 'conductores';
@@ -35,9 +36,9 @@ require __DIR__ . '/cabecera.php';
         <div class="sidebar__mobile-header" data-sidebar-mobile-header hidden><span class="brand">SFATSA</span><button class="icon-button" type="button" data-sidebar-close aria-label="Cerrar menú de navegación"><?= $icono('x') ?></button></div>
         <span class="nav-label">Espacio de trabajo</span>
         <nav class="main-nav" aria-label="Navegación principal">
-            <?php if(in_array($usuario->rol,['CAJERO','ADMINISTRADOR'],true)):?><a class="nav-item<?= ($moduloGestion??'')==='comercial'?' active':'' ?>" href="/?ruta=operaciones"><?= $icono('ticket') ?><span class="nav-text">Operaciones y devoluciones</span></a><a class="nav-item" href="/?ruta=reportes.caja"><?= $icono('dashboard') ?><span class="nav-text">Resumen de caja</span></a><?php endif;?>
-            <?php if($usuario->rol==='ADMINISTRADOR'):?><a class="nav-item" href="/?ruta=reportes.financiero"><?= $icono('dashboard') ?><span class="nav-text">Reporte financiero</span></a><?php endif;?>
-            <?php if(in_array($usuario->rol,['CHECADORA','ADMINISTRADOR'],true)):?><a class="nav-item" href="/?ruta=reportes.operativo"><?= $icono('route') ?><span class="nav-text">Reporte operativo</span></a><?php endif;?>
+            <?php if(in_array($usuario->rol,['CAJERO','ADMINISTRADOR'],true)):?><a class="nav-item<?= ($moduloGestion??'')==='comercial'?' active':'' ?>" href="/?ruta=operaciones"><?= $icono('ticket') ?><span class="nav-text">Operaciones y devoluciones</span></a><a class="nav-item<?= ($rutaReporte??'')==='reportes.caja'?' active':'' ?>" href="/?ruta=reportes.caja"<?= ($rutaReporte??'')==='reportes.caja'?' aria-current="page"':'' ?>><?= $icono('dashboard') ?><span class="nav-text">Resumen de caja</span></a><?php endif;?>
+            <?php if($usuario->rol==='ADMINISTRADOR'):?><a class="nav-item<?= ($rutaReporte??'')==='reportes.financiero'?' active':'' ?>" href="/?ruta=reportes.financiero"<?= ($rutaReporte??'')==='reportes.financiero'?' aria-current="page"':'' ?>><?= $icono('dashboard') ?><span class="nav-text">Reporte financiero</span></a><?php endif;?>
+            <?php if(in_array($usuario->rol,['CHECADORA','ADMINISTRADOR'],true)):?><a class="nav-item<?= ($rutaReporte??'')==='reportes.operativo'?' active':'' ?>" href="/?ruta=reportes.operativo"<?= ($rutaReporte??'')==='reportes.operativo'?' aria-current="page"':'' ?>><?= $icono('route') ?><span class="nav-text">Reporte operativo</span></a><?php endif;?>
             <?php if($usuario->rol==='CAJERO'):?><a class="nav-item<?= ($moduloGestion??'')==='ventas'?' active':'' ?>" href="/?ruta=ventas"><?= $icono('ticket') ?><span class="nav-text">Venta de boletos</span><span class="nav-tooltip" aria-hidden="true">Venta de boletos</span></a><?php endif;?>
             <a class="nav-item<?= $esInicio ? ' active' : '' ?>" href="/?ruta=inicio"<?= $esInicio ? ' aria-current="page"' : '' ?>><?= $icono('dashboard') ?><span class="nav-text">Inicio</span><span class="nav-tooltip" aria-hidden="true">Inicio</span></a>
             <?php if ($esAdministrador): ?>
@@ -60,8 +61,9 @@ require __DIR__ . '/cabecera.php';
     </aside>
     <div class="nav-backdrop" data-nav-backdrop hidden aria-hidden="true"></div>
     <main class="app-main" id="contenido" tabindex="-1">
+        <?php if(class_exists(\SFATSA\Config\Aplicacion::class)&&\SFATSA\Config\Aplicacion::aceptacion()):?><p class="acceptance-banner" role="note">Entorno de aceptación · Datos ficticios DEMO · Sin operaciones reales</p><?php endif;?>
         <div class="page-heading">
-            <span class="module-icon"><?= $icono(['inicio' => 'dashboard', 'usuarios' => 'users', 'conductores' => 'contact-round', 'vehiculos' => 'bus-front', 'rutas' => 'route', 'paradas' => 'map-pin', 'tarifas' => 'ticket', 'viajes' => 'clock'][$moduloGestion ?? 'usuarios'] ?? 'dashboard') ?></span>
+            <span class="module-icon"><?= $icono(['inicio' => 'dashboard', 'usuarios' => 'users', 'conductores' => 'contact-round', 'vehiculos' => 'bus-front', 'rutas' => 'route', 'paradas' => 'map-pin', 'tarifas' => 'ticket', 'viajes' => 'clock','plantillas'=>'bus-front','ventas'=>'ticket','comercial'=>'ticket','reportes'=>'dashboard'][$moduloGestion ?? 'usuarios'] ?? 'dashboard') ?></span>
             <div class="page-heading__copy"><span class="eyebrow"><?= $esAdministrador ? 'PANEL ADMINISTRATIVO' : 'MI ESPACIO' ?></span>
             <h1><?= $escapar($titulo) ?></h1>
             <p><?= $escapar($descripcion) ?></p></div>

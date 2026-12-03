@@ -4,8 +4,11 @@ namespace SFATSA\Config;
 final class Aplicacion
 {
     private static string $base='';
+    private static bool $aceptacion=false;
+    public static function aceptacion(): bool {return self::$aceptacion;}
     public static function configurar(Environment $env): void
     {
+        self::$aceptacion=$env->get('APP_ENV','')==='acceptance';
         $url=$env->get('APP_URL','');
         if($url===''){self::$base='';return;}
         $p=parse_url($url);

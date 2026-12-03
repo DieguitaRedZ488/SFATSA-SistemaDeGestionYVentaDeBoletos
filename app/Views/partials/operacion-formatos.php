@@ -4,6 +4,7 @@ $servicioLegible = static fn (mixed $servicio): string => ['DIRECTO' => 'Directo
 $estadosViaje = ['PREPARADO'=>'Preparado','EN_CURSO' => 'En curso', 'FINALIZADO' => 'Finalizado', 'CANCELADO' => 'Cancelado'];
 $fechaOperacion = static function (mixed $fecha): string {
     if (!is_string($fecha) || $fecha === '') { return 'Pendiente'; }
+    if(preg_match('/\A\d{4}-\d{2}-\d{2}\z/',$fecha)){ $dia=\DateTimeImmutable::createFromFormat('!Y-m-d',$fecha); return $dia!==false&&$dia->format('Y-m-d')===$fecha?$dia->format('d/m/Y'):$fecha; }
     $valor = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $fecha, new \DateTimeZone('America/Mexico_City'));
     return $valor !== false && $valor->format('Y-m-d H:i:s') === $fecha ? $valor->format('d/m/Y · H:i:s') : $fecha;
 };
