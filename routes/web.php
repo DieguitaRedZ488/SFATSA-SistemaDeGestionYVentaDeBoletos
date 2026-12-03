@@ -57,4 +57,11 @@ return [
     'rutas.cancelar' => ['POST' => ['rutas', 'cancelar']],
     'rutas.estado' => ['GET' => ['rutas', 'confirmarEstado'], 'POST' => ['rutas', 'cambiarEstado']],
     'rutas.eliminar' => ['GET' => ['rutas', 'confirmarEliminacion'], 'POST' => ['rutas', 'eliminar']],
+    'ventas'=>['GET'=>['ventas','listado']],
+    'ventas.nueva'=>['GET'=>['ventas','nueva']],
+    'ventas.revisar'=>['POST'=>['ventas','revisar']],
+    'ventas.confirmar'=>['POST'=>['ventas','confirmar']],
+    'ventas.detalle'=>['GET'=>['ventas','detalle']],
+    'boletos.verificar'=>['GET'=>['ventas','verificar']],
+    'boletos.qr'=>['GET'=>['ventas','qr']],
 ];

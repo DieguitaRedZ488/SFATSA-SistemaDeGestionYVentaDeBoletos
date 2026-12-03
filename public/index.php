@@ -58,7 +58,10 @@ try {
     }
     $ruta = $_GET['ruta'] ?? 'login';
     $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-    if(is_string($ruta) && explode('.',$ruta,2)[0]==='plantillas'){
+    if(is_string($ruta) && in_array(explode('.',$ruta,2)[0],['ventas','boletos'],true)){
+        $vc=new SFATSA\Controllers\VentaController(static fn()=>$controller->usuarioActual(),static fn()=>new SFATSA\Services\VentaService(new SFATSA\Repositories\PdoVentaRepository($crearConexion()),new SFATSA\Services\RelojOperacion()),$csrf,$store,new SFATSA\Http\Vista());
+        if(!isset($routes[$ruta])){$respuesta=new SFATSA\Http\Respuesta('Página no encontrada.',404);}elseif(!isset($routes[$ruta][$metodo])){$respuesta=new SFATSA\Http\Respuesta('Método no permitido.',405,['Allow'=>implode(', ',array_keys($routes[$ruta]))]);}else{$accion=$routes[$ruta][$metodo][1];$respuesta=$metodo==='POST'?$vc->$accion($_POST,$_GET):$vc->$accion($_GET);}
+    } elseif(is_string($ruta) && explode('.',$ruta,2)[0]==='plantillas'){
         $crearPlantillas=static function()use($crearConexion){$pdo=$crearConexion();return new SFATSA\Services\PlantillaService(new SFATSA\Repositories\PdoPlantillaRepository($pdo),new SFATSA\Services\OperacionSprint03Service(new SFATSA\Repositories\PdoGestionUsuarioRepository($pdo)),new SFATSA\Services\RelojOperacion());};
         $pc=new SFATSA\Controllers\PlantillaController(static fn()=>$controller->usuarioActual(),$crearPlantillas,$csrf,$store,new SFATSA\Http\Vista(),new SFATSA\Services\AutorizacionService());
         if(!isset($routes[$ruta])){$respuesta=new SFATSA\Http\Respuesta('Página no encontrada.',404);}elseif(!isset($routes[$ruta][$metodo])){$respuesta=new SFATSA\Http\Respuesta('Método no permitido.',405,['Allow'=>implode(', ',array_keys($routes[$ruta]))]);}else{$accion=$routes[$ruta][$metodo][1];$respuesta=$metodo==='POST'?$pc->$accion($_POST,$_GET):$pc->$accion($_GET);}

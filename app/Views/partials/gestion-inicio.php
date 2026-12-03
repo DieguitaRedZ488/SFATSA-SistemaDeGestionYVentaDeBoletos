@@ -35,6 +35,7 @@ require __DIR__ . '/cabecera.php';
         <div class="sidebar__mobile-header" data-sidebar-mobile-header hidden><span class="brand">SFATSA</span><button class="icon-button" type="button" data-sidebar-close aria-label="Cerrar menú de navegación"><?= $icono('x') ?></button></div>
         <span class="nav-label">Espacio de trabajo</span>
         <nav class="main-nav" aria-label="Navegación principal">
+            <?php if($usuario->rol==='CAJERO'):?><a class="nav-item<?= ($moduloGestion??'')==='ventas'?' active':'' ?>" href="/?ruta=ventas"><?= $icono('ticket') ?><span class="nav-text">Venta de boletos</span><span class="nav-tooltip" aria-hidden="true">Venta de boletos</span></a><?php endif;?>
             <a class="nav-item<?= $esInicio ? ' active' : '' ?>" href="/?ruta=inicio"<?= $esInicio ? ' aria-current="page"' : '' ?>><?= $icono('dashboard') ?><span class="nav-text">Inicio</span><span class="nav-tooltip" aria-hidden="true">Inicio</span></a>
             <?php if ($esAdministrador): ?>
             <a class="nav-item<?= !$esInicio && !$esConductores && !$esVehiculos && !$esHU04 && !$esOperacion ? ' active' : '' ?>" href="/?ruta=usuarios"<?= !$esInicio && !$esConductores && !$esVehiculos && !$esHU04 && !$esOperacion ? ' aria-current="page"' : '' ?>><?= $icono('users') ?><span class="nav-text">Usuarios</span><span class="nav-tooltip" aria-hidden="true">Usuarios</span></a>

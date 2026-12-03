@@ -5,6 +5,7 @@ $moduloGestion = 'inicio';
 require __DIR__ . '/partials/gestion-inicio.php';
 ?>
 <div class="dashboard-grid">
+    <?php if($usuario->rol==='CAJERO'):?><section class="card desarrollo-card"><span class="module-icon"><?= $icono('ticket') ?></span><h2>Venta de boletos</h2><p>Seleccione un viaje preparado, cobre y emita los boletos. Consulte sus folios para reimprimir.</p><a class="btn button button--primary" href="/?ruta=ventas">Abrir ventas <?= $icono('arrow-right') ?></a></section><?php endif;?>
     <section class="card bienvenida-card" aria-labelledby="cuenta-title">
         <div class="card-heading"><span class="module-icon module-icon--mint"><?= $icono('shield-check') ?></span><div><span class="eyebrow">SU ESPACIO DE TRABAJO</span><h2 id="cuenta-title">Su cuenta</h2></div></div>
         <dl class="datos-cuenta">

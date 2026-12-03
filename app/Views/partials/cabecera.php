@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="/assets/css/tokens.css">
     <link rel="stylesheet" href="/assets/css/autenticacion.css">
     <script src="/assets/js/autenticacion.js" defer></script>
+    <?php if(($moduloGestion??'')==='ventas'):?><link rel="stylesheet" href="/assets/css/asientos.css"><link rel="stylesheet" href="/assets/css/operacion.css"><link rel="stylesheet" href="/assets/css/ventas.css"><script src="/assets/js/ventas.js" defer></script><?php endif;?>
     <?php if ($estilosUsuarios ?? false): ?>
         <link rel="stylesheet" href="/assets/css/usuarios.css">
         <script src="/assets/js/usuarios.js" defer></script>

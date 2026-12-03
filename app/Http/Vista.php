@@ -12,6 +12,7 @@ final class Vista
     public function renderizar(string $plantilla, array $datos = []): string
     {
         $permitidas = [
+            'ventas/listado','ventas/formulario','ventas/revision','ventas/detalle','ventas/verificar',
             'plantillas/listado','plantillas/formulario','viajes/preparar','viajes/transicion',
             'tarifas/listado', 'tarifas/formulario', 'tarifas/registro-multiple', 'tarifas/eliminar', 'viajes/listado', 'viajes/salida', 'viajes/llegada', 'viajes/detalle',
             'login', 'inicio', 'mensaje', 'usuarios/listado', 'usuarios/formulario', 'usuarios/desactivar',

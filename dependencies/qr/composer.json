@@ -1,0 +1,6 @@
+{
+    "name": "sfatsa/ticket-qr",
+    "description": "Dependencia de producción aislada de las herramientas académicas locales",
+    "require": {"php": "^8.2", "chillerlan/php-qrcode": "^6.0"},
+    "config": {"platform": {"php": "8.2.0"}, "allow-plugins": false, "sort-packages": true}
+}

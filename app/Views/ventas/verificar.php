@@ -1,0 +1,4 @@
+<?php $titulo='Verificación de boleto';$moduloGestion='ventas';require dirname(__DIR__).'/partials/cabecera.php';?>
+<main class="verification-card"><a class="brand" href="/">SFATSA</a><h1>Verificación de boleto</h1>
+<?php if(!$boleto):?><p role="alert">Boleto inexistente. No se pudo comprobar la autenticidad de este código.</p><?php else:?><h2><?= $boleto['valido']?'Boleto válido':'Boleto anulado o no válido' ?></h2><dl><dt>Folio</dt><dd><?= $escapar($boleto['folio']) ?></dd><dt>Viaje</dt><dd>#<?= (int)$boleto['viaje'] ?></dd><dt>Ruta / servicio</dt><dd><?= $escapar($boleto['ruta'].' / '.$boleto['servicio']) ?></dd><dt>Trayecto</dt><dd><?= $escapar($boleto['origen'].' → '.$boleto['destino']) ?></dd><dt>Asiento</dt><dd><?= (int)$boleto['asiento'] ?></dd></dl><?php endif;?><p>Esta consulta no registra abordaje ni modifica el boleto.</p></main>
+<?php require dirname(__DIR__).'/partials/pie.php';?>

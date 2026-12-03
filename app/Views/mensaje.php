@@ -8,7 +8,7 @@ require __DIR__ . '/partials/cabecera.php';
         <span class="module-icon"><?= $icono('shield-check') ?></span>
         <h1 id="mensaje-title"><?= $escapar($titulo) ?></h1>
         <p><?= $escapar($mensaje) ?></p>
-        <a class="btn button button--primary" href="/">Volver al acceso</a>
+        <a class="btn button button--primary" href="<?= $escapar($destinoMensaje??'/') ?>"><?= $escapar($etiquetaDestino??'Volver al acceso') ?></a>
     </section>
 </main>
 <?php require __DIR__ . '/partials/pie.php'; ?>

@@ -37,7 +37,7 @@ if(realpath((string)($_SERVER['SCRIPT_FILENAME']??''))===__FILE__){try{
         if(is_file($archivo)||is_file($marker)){throw new RuntimeException('Existe respaldo o mantenimiento previo.');}
         $db=local05();$cnf=$dir.'/conexion-efimera.cnf';
         try{
-            file_put_contents($marker,'Respaldo Sprint V',LOCK_EX);drenar05($db);$antes=snapshot05($db);$estructura=esquema05($db);
+            if(file_put_contents($marker,'Respaldo Sprint V',LOCK_EX)===false){throw new RuntimeException('No se pudo establecer mantenimiento.');}drenar05($db);$antes=snapshot05($db);$estructura=esquema05($db);
             $identidad=$db->query('SELECT @@datadir AS directorio,@@port AS puerto,VERSION() AS version')->fetch();
             if((int)$identidad['puerto']!==3306||count($estructura)!==17){throw new RuntimeException('Instancia o esquema no previsto.');}
             $cfg=hu04ConexionXampp();$esc=fn($v)=>'"'.str_replace(['\\','"'],['\\\\','\\"'],$v).'"';
@@ -55,7 +55,7 @@ if(realpath((string)($_SERVER['SCRIPT_FILENAME']??''))===__FILE__){try{
             $r=json_decode(file_get_contents($dir.'/ensayo05.json'),true,32,JSON_THROW_ON_ERROR);$p=json_decode(file_get_contents($dir.'/pruebas05.json'),true,32,JSON_THROW_ON_ERROR);
             if(($r['migracion']??'')!==$hash||($r['respaldo']??'')!==$meta['sha256']||strtotime($r['fecha_utc'])<time()-43200||($p['resultado']??'')!=='APROBADO'||($p['migracion']??'')!==$hash){throw new RuntimeException('Falta ensayo reciente o pruebas aprobadas de esta migración.');}
             $db=local05();$identidad=$db->query('SELECT @@datadir AS directorio,@@port AS puerto,VERSION() AS version')->fetch();if($identidad!==$meta['identidad']||is_file($marker)){throw new RuntimeException('Instancia cambió o existe mantenimiento previo.');}
-            file_put_contents($marker,'Migración Sprint V',LOCK_EX);drenar05($db);
+            if(file_put_contents($marker,'Migración Sprint V',LOCK_EX)===false){throw new RuntimeException('No se pudo establecer mantenimiento.');}drenar05($db);
         }
         if(snapshot05($db)!==$meta['snapshot']||esquema05($db)!==$meta['estructura']){if($modo==='--aplicar-local'){unlink($marker);}throw new RuntimeException('Cambió el contenido o la estructura desde el respaldo. Repetir respaldo y ensayo.');}
         migrar05($db);
