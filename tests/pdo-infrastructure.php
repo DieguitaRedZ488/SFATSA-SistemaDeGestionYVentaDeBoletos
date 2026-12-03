@@ -37,7 +37,7 @@ foreach (["VALUE=1\nVALUE=2", 'export VALUE=FICTICIO', 'value=FICTICIO',
     $reject(static fn () => Environment::parse($invalid));
 }
 
-$keys = ['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_CHARSET', 'DB_USERNAME', 'DB_PASSWORD', 'SFATSA_TEST_VALUE'];
+$keys = ['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_CHARSET', 'DB_USERNAME', 'DB_PASSWORD','DB_SSL_CA', 'SFATSA_TEST_VALUE'];
 $previous = [];
 $temporaryFile = tempnam(sys_get_temp_dir(), 'sfatsa-test-');
 try {
@@ -56,7 +56,7 @@ try {
     $assert($configuration['host'] === '127.0.0.1' && $configuration['port'] === 3306);
     $assert($configuration['database'] === 'sfatza' && $configuration['charset'] === 'utf8mb4');
     $assert($configuration['password'] === '  FICTICIO#=  ');
-    foreach (['DB_HOST' => ['localhost', '127.0.0.1;FICTICIO'], 'DB_PORT' => ['0', '65536', '3306;FICTICIO'],
+    foreach (['DB_HOST' => ['', '127.0.0.1;FICTICIO'], 'DB_PORT' => ['0', '65536', '3306;FICTICIO'],
         'DB_DATABASE' => ['', 'sfatza;FICTICIO'], 'DB_CHARSET' => ['latin1', 'utf8mb4;FICTICIO'],
         'DB_USERNAME' => ['', 'root', 'ROOT'], 'DB_PASSWORD' => ['']] as $key => $invalidValues) {
         foreach ($invalidValues as $invalidValue) {
@@ -65,6 +65,7 @@ try {
         }
         putenv($key);
     }
+    foreach(['localhost','db.proveedor.example','::1']as$host){putenv('DB_HOST='.$host);$assert($validate($environment)['host']===$host);}putenv('DB_HOST');
     $reject(static fn () => $validate(new Environment()));
     // Construir la fábrica no conecta y no requiere un servidor disponible.
     $assert(new SFATSA\Repositories\ConnectionFactory($configuration) instanceof SFATSA\Repositories\ConnectionFactory);

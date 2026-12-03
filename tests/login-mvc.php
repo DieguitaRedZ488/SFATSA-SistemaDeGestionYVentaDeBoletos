@@ -208,6 +208,8 @@ try {
             'REQUEST_METHOD' => $metodo, 'QUERY_STRING' => $query, 'REDIRECT_STATUS' => '1',
             'SCRIPT_FILENAME' => $entry, 'SCRIPT_NAME' => '/index.php', 'REQUEST_URI' => '/?' . $query,
             'SERVER_PROTOCOL' => 'HTTP/1.1', 'GATEWAY_INTERFACE' => 'CGI/1.1',
+            // A controlled canonical URL isolates CGI from the developer's .env (Windows may omit empty env vars).
+            'APP_URL'=>'http://sfatsa-cgi.example',
             'SystemRoot' => 'C:\\Windows', 'HTTP_COOKIE' => $cookie,
             'CONTENT_TYPE' => 'application/x-www-form-urlencoded', 'CONTENT_LENGTH' => (string) strlen($body),
         ];
@@ -232,11 +234,11 @@ try {
     [$codigo, $out, $err] = $request('POST', 'ruta=login', 'SFATSA_SESSION=' . $cookie[1], 'csrf=invalido');
     $assert($codigo === 0 && $err === '' && str_contains($out, 'Status: 403') && !str_contains($out, 'Status: 503'));
     [$codigo, $out, $err] = $request('GET', 'ruta=inicio');
-    $assert($codigo === 0 && str_contains($out, 'Status: 303') && str_contains($out, 'Location: /'));
+    $assert($codigo === 0 && str_contains($out, 'Status: 303') && str_contains($out, 'Location: http://sfatsa-cgi.example/'));
     [$codigo, $out, $err] = $request('GET', 'ruta=logout', 'SFATSA_SESSION=' . $cookie[1]);
     $assert($codigo === 0 && str_contains($out, 'Status: 405') && str_contains($out, 'Allow: POST'));
     [$codigo, $out, $err] = $request('POST', 'ruta=logout', 'SFATSA_SESSION=' . $cookie[1], 'csrf=' . $token[1]);
-    $assert($codigo === 0 && str_contains($out, 'Status: 303') && str_contains($out, 'Location: /') && str_contains($out, 'expires='));
+    $assert($codigo === 0 && str_contains($out, 'Status: 303') && str_contains($out, 'Location: http://sfatsa-cgi.example/') && str_contains($out, 'expires='));
     [$codigo, $out, $err] = $request('GET', 'ruta=login', '', '', true);
     $assert($codigo === 0 && preg_match('/^Set-Cookie:.*; secure; HttpOnly; SameSite=Lax/mi', $out) === 1);
     [$codigo, $out, $err] = $request('GET', 'ruta=no-existe');

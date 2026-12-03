@@ -1,5 +1,19 @@
 # Migraciones de SFATSA
 
+## Estado actual: Sprint IV (2026-12-02)
+
+006/007 aplicadas y verificadas en `sfatza` local, después de respaldo privado y restauración/ensayo aislados. No repetir. La base local tiene 17 tablas y 29 FK; los recuentos de todas las tablas originales se conservan. La única modificación de valores previos es el control obligatorio de capacidad para servicios continuos. No se modificó hosting ni se ampliaron privilegios web.
+
+- `20261202_006_sprint04.up.sql`: plantillas, verificación de vehículos, preparación/historia de viajes, código de servicio, licencia obligatoria y ocupación por segmentos. Usar el ejecutor para conservar la collation existente de las FK de boletos.
+- `20261202_007_ocupacion_por_tramo.up.sql`: retiro del índice anterior, condicionado por el ejecutor al ensayo de exclusión sustituta.
+- `scripts/sprint04-migrar.php` rechaza aplicaciones parciales/repetidas; DDL no es una transacción reversible.
+- `scripts/sprint04-verificar.ps1` restaura en MariaDB aislada sin TCP y ejecuta pruebas.
+- `database/install.sql` es exclusivamente para instalaciones nuevas e incorpora los efectos de 001–007; no ejecutar esas migraciones nuevamente después.
+- `scripts/instalar.php` instala el mismo esquema en una base configurada, precreada y vacía, incluyendo prefijos de hosting. No realiza despliegue.
+
+Ver [guía completa del Sprint IV](../../docs/05-documentacion-tecnica/general/sprint04-disponibilidad-operacion.md). Las secciones siguientes conservan el registro histórico de los sprints anteriores. Sus recuentos de 15 tablas/22 FK no describen el esquema actual.
+
+
 ## Estado y alcance autorizado
 
 Migración **20261013_001: APLICADA Y VERIFICADA MANUALMENTE, SEGÚN CONFIRMACIÓN DEL USUARIO**. usuario y conductor tienen nombres y apellidos VARCHAR(120) NOT NULL, sin la columna antigua nombre, y sfatza conserva 22 claves foráneas. Ambas tablas estaban vacías antes del cambio. El usuario confirmó respaldo privado creado, restauración exitosa y ensayo de ALTER en sfatza_restore_test_20261013 antes de aplicarlos a sfatza; Figma original no fue modificado.

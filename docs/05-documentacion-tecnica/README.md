@@ -2,6 +2,8 @@
 
 Esta sección contiene guías públicas para instalar, entender y operar la implementación actual. No sustituye los entregables académicos ni altera su distribución por sprint.
 
+- [Sprint IV: disponibilidad, plantillas y operación](general/sprint04-disponibilidad-operacion.md)
+
 ## Guías generales
 
 - [Instalación en Windows/XAMPP](general/instalacion-windows-xampp.md)
