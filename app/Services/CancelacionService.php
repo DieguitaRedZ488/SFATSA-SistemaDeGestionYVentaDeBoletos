@@ -31,7 +31,7 @@ final class CancelacionService
         $j=$this->repo->consulta('SELECT * FROM viaje WHERE id_viaje=? FOR UPDATE',[$ids[0]])->fetch();
         if(!$j||$j['estado']!=='PREPARADO'){throw new ErrorGestionSprint03([], 'Solo se cancelan ventas de viajes preparados.',409);}return $j;
     }
-    private function cancelarBloqueada(string $folio,array $actor,int $admin,string $motivo,int $viaje): void
+    private function cancelarBloqueada(string $folio,array $actor,int $admin,string $motivo,int $viaje,?string $instante=null): void
     {
         $v=$this->repo->consulta('SELECT * FROM venta WHERE folio_venta=? FOR UPDATE',[$folio])->fetch();
         if(!$v||($actor['rol']==='CAJERO'&&(int)$v['id_cajero']!==(int)$actor['id_usuario'])){throw new ErrorGestionSprint03([], 'Venta no encontrada para su cuenta.',404);}
@@ -40,7 +40,7 @@ final class CancelacionService
         $boletos=$this->repo->consulta('SELECT * FROM boleto WHERE folio_venta=? ORDER BY folio_boleto FOR UPDATE',[$folio])->fetchAll();
         $suma=0;foreach($boletos as$b){if((int)$b['id_viaje']!==$viaje||$b['estado']!=='EMITIDO'||$b['importe_historico']===null){throw new ErrorGestionSprint03([], 'La operación necesita revisión de integridad.',409);}$suma+=Dinero::centavos((string)$b['importe_historico']);}
         if(!$boletos||!$p||$p['importe']!==$v['importe_total']||Dinero::decimal($suma)!==$p['importe']){throw new ErrorGestionSprint03([], 'El pago y los boletos requieren revisión de integridad.',409);}
-        $ahora=$this->reloj->ahora();if($ahora<$p['fecha_pago']){throw new ErrorGestionSprint03([], 'Revise el reloj de operación.',409);}
+        $ahora=$instante??$this->reloj->ahora();if($ahora<$p['fecha_pago']){throw new ErrorGestionSprint03([], 'Revise el reloj de operación.',409);}
         $this->repo->consulta("UPDATE venta SET estado='CANCELADA',fecha_cancelacion=?,id_usuario_cancelacion=?,id_usuario_solicitud_cancelacion=?,motivo_cancelacion=? WHERE folio_venta=?",[$ahora,$admin,$actor['id_usuario'],$motivo,$folio]);
         foreach($boletos as$b){$this->repo->consulta("UPDATE boleto SET estado='CANCELADO' WHERE folio_boleto=?",[$b['folio_boleto']]);(new PdoDisponibilidadRepository($this->repo->db))->liberar($b['folio_boleto']);}
         // No reimbursement row yet: the full original payment is pending delivery.
@@ -74,11 +74,12 @@ final class CancelacionService
             if($u['rol']!=='ADMINISTRADOR'){throw new ErrorGestionSprint03([], 'Este procedimiento requiere sesión administrativa.',403);}
             $j=$this->repo->consulta('SELECT * FROM viaje WHERE id_viaje=? FOR UPDATE',[$id])->fetch();
             if(!$j||$j['estado']!=='PREPARADO'){throw new ErrorGestionSprint03([], 'Solo se cancela un viaje preparado.',409);}
+            $ahora=$this->reloj->ahora();if(!$j['fecha_preparacion']||$ahora<$j['fecha_preparacion']){throw new ErrorGestionSprint03([], 'El reloj es anterior a la preparación del viaje.',409);}
             $ventas=$this->repo->ventasViaje($id,true);
             if(!hash_equals(ConsultaComercialService::huellaViaje($ventas),$huella)){throw new ErrorGestionSprint03([], 'Las ventas del viaje cambiaron. Revise nuevamente las afectadas.',409);}
-            foreach($ventas as$v){if($v['estado']==='PAGADA'){$this->cancelarBloqueada($v['folio_venta'],$u,$admin,$motivo,$id);}elseif($v['estado']!=='CANCELADA'){throw new ErrorGestionSprint03([], 'Hay operaciones pendientes de revisión.',409);}}
+            foreach($ventas as$v){if($v['estado']==='PAGADA'){$this->cancelarBloqueada($v['folio_venta'],$u,$admin,$motivo,$id,$ahora);}elseif($v['estado']!=='CANCELADA'){throw new ErrorGestionSprint03([], 'Hay operaciones pendientes de revisión.',409);}}
             if($this->repo->consulta("SELECT folio_boleto FROM boleto WHERE id_viaje=? AND estado='EMITIDO' LIMIT 1 FOR UPDATE",[$id])->fetch()){throw new ErrorGestionSprint03([], 'Persisten boletos activos; no se liberan los recursos.',409);}
-            if(!(new PdoViajeRepository($this->repo->db))->cancelar($id,$this->reloj->ahora(),$admin,$motivo)){throw new ErrorGestionSprint03([], 'El viaje cambió.',409);}
+            if(!(new PdoViajeRepository($this->repo->db))->cancelar($id,$ahora,$admin,$motivo)){throw new ErrorGestionSprint03([], 'El viaje cambió.',409);}
         });
     }
 }

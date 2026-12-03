@@ -4,6 +4,7 @@ Esta sección contiene guías públicas para instalar, entender y operar la impl
 
 - [Sprint IV: disponibilidad, plantillas y operación](general/sprint04-disponibilidad-operacion.md)
 - [Sprint V: venta, cobro, emisión y verificación de boletos](general/sprint05-venta-boletos.md)
+- [Sprint VI: cancelaciones, devoluciones, reportes y recorrido manual integral](general/sprint06-cancelaciones-reportes.md)
 
 ## Guías generales
 

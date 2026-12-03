@@ -1,5 +1,17 @@
 # Migraciones de SFATSA
 
+## Estado actual: Sprint VI (2026-12-02)
+
+009 aplicada y verificada únicamente en `sfatza` local: **18 tablas y 34 FK**. Se conservan los registros originales y los privilegios de la cuenta web. No repetir la aplicación ni ejecutar el instalador sobre esta base.
+
+- [009](20261202_009_sprint06.up.sql) agrega el solicitante de cancelación de `venta`, autorizador/referencia de `reembolso`, CHECK de importe positivo e índices de fechas. Reutiliza las estructuras comerciales existentes; no crea una tabla duplicada de cancelaciones ni movimientos ficticios.
+- La devolución pendiente es una venta cancelada con pago y sin devolución efectuada al corte consultado. `reembolso` representa exclusivamente dinero efectivamente entregado.
+- `scripts/sprint06-migrar.php` exige respaldo privado, restauración/ensayo y pruebas aprobadas de esta misma migración. `scripts/sprint06-verificar.ps1` inicia/verifica/apaga su instancia privada sin TCP; `-Suite SprintV` verifica regresiones en otra restauración independiente sin sustituir el recibo de pruebas VI.
+- `database/install.sql` incorpora 001–009; instalación nueva en base vacía, incluida base con prefijo mediante `scripts/instalar.php`. No ejecutar migraciones anteriores después de instalarlo.
+- DDL tiene commits implícitos. Ante una aplicación parcial se conserva mantenimiento y se inspecciona: no se ofrece DOWN que borre historia financiera.
+
+Ver [informe y recorrido manual del Sprint VI](../../docs/05-documentacion-tecnica/general/sprint06-cancelaciones-reportes.md). Las secciones siguientes describen estados históricos, no el esquema final actual.
+
 ## Estado actual: Sprint V (2026-12-02)
 
 008 aplicada y verificada únicamente en `sfatza` local: **18 tablas y 32 FK**. No repetir. Agrega `pago`, idempotencia de `venta`, identificador público y datos históricos de emisión de `boleto`. No modifica valores originales ni privilegios de la cuenta web.
