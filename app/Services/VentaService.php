@@ -110,6 +110,7 @@ final class VentaService
         if(!is_string($token)||!preg_match('/\A[a-f0-9]{64}\z/',$token)){return null;}
         $b=$this->ventas->verificar($token);if(!$b){return null;}
         $h=json_decode($b['datos_emision']??'{}',true,32,JSON_THROW_ON_ERROR);
-        return ['folio'=>$b['folio_boleto'],'viaje'=>$b['id_viaje'],'asiento'=>$b['numero_asiento'],'ruta'=>$h['ruta']??'','servicio'=>$h['servicio']??'','origen'=>$h['origen']??'','destino'=>$h['destino']??'','valido'=>$b['estado']==='EMITIDO'&&$b['estado_venta']==='PAGADA'&&$b['estado_viaje']!=='CANCELADO'];
+        $estado=$b['estado']==='CANCELADO'||$b['estado_venta']!=='PAGADA'||$b['estado_viaje']==='CANCELADO'?'CANCELADO':match($b['estado_viaje']){'FINALIZADO'=>'FINALIZADO','EN_CURSO'=>'EN_CURSO',default=>'ACTIVO'};
+        return ['folio'=>$b['folio_boleto'],'viaje'=>$b['id_viaje'],'asiento'=>$b['numero_asiento'],'ruta'=>$h['ruta']??'','servicio'=>$h['servicio']??'','origen'=>$h['origen']??'','destino'=>$h['destino']??'','valido'=>$estado==='ACTIVO','estado_publico'=>$estado];
     }
 }

@@ -75,6 +75,10 @@ foreach ([
     '/Services/Dinero.php',
     '/Services/BoletoQrService.php',
     '/Services/VentaService.php',
+    '/Repositories/PdoReporteRepository.php',
+    '/Services/ConsultaComercialService.php',
+    '/Services/CancelacionService.php',
+    '/Services/ReportesService.php',
     '/Services/ViajeService.php',
     '/Http/Respuesta.php',
     '/Http/Vista.php',
@@ -93,6 +97,7 @@ foreach ([
     '/Controllers/ViajeController.php',
     '/Controllers/PlantillaController.php',
     '/Controllers/VentaController.php',
+    '/Controllers/ComercialController.php',
     '/Http/IntegracionSprint03.php',
 ] as $archivoClase) {
     require_once __DIR__ . $archivoClase;

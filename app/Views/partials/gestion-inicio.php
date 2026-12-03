@@ -4,7 +4,7 @@ $esAdministrador = $usuario->rol === 'ADMINISTRADOR';
 $esConductores = ($moduloGestion ?? 'usuarios') === 'conductores';
 $esVehiculos = ($moduloGestion ?? 'usuarios') === 'vehiculos';
 $esHU04 = isset(\SFATSA\Http\IntegracionHU04::PLANTILLAS[$moduloGestion ?? 'usuarios']);
-$esOperacion = in_array($moduloGestion ?? '', ['tarifas', 'viajes','plantillas'], true);
+$esOperacion = in_array($moduloGestion ?? '', ['tarifas', 'viajes','plantillas','comercial','reportes','ventas'], true);
 $rutasHU04Disponibles = \SFATSA\Http\IntegracionHU04::rutasDisponibles(require dirname(__DIR__, 3) . '/routes/web.php');
 $vehiculosDisponibles = true;
 foreach (['listado', 'formulario', 'confirmacion', 'estado', 'eliminar'] as $plantillaVehiculo) {
@@ -35,6 +35,9 @@ require __DIR__ . '/cabecera.php';
         <div class="sidebar__mobile-header" data-sidebar-mobile-header hidden><span class="brand">SFATSA</span><button class="icon-button" type="button" data-sidebar-close aria-label="Cerrar menú de navegación"><?= $icono('x') ?></button></div>
         <span class="nav-label">Espacio de trabajo</span>
         <nav class="main-nav" aria-label="Navegación principal">
+            <?php if(in_array($usuario->rol,['CAJERO','ADMINISTRADOR'],true)):?><a class="nav-item<?= ($moduloGestion??'')==='comercial'?' active':'' ?>" href="/?ruta=operaciones"><?= $icono('ticket') ?><span class="nav-text">Operaciones y devoluciones</span></a><a class="nav-item" href="/?ruta=reportes.caja"><?= $icono('dashboard') ?><span class="nav-text">Resumen de caja</span></a><?php endif;?>
+            <?php if($usuario->rol==='ADMINISTRADOR'):?><a class="nav-item" href="/?ruta=reportes.financiero"><?= $icono('dashboard') ?><span class="nav-text">Reporte financiero</span></a><?php endif;?>
+            <?php if(in_array($usuario->rol,['CHECADORA','ADMINISTRADOR'],true)):?><a class="nav-item" href="/?ruta=reportes.operativo"><?= $icono('route') ?><span class="nav-text">Reporte operativo</span></a><?php endif;?>
             <?php if($usuario->rol==='CAJERO'):?><a class="nav-item<?= ($moduloGestion??'')==='ventas'?' active':'' ?>" href="/?ruta=ventas"><?= $icono('ticket') ?><span class="nav-text">Venta de boletos</span><span class="nav-tooltip" aria-hidden="true">Venta de boletos</span></a><?php endif;?>
             <a class="nav-item<?= $esInicio ? ' active' : '' ?>" href="/?ruta=inicio"<?= $esInicio ? ' aria-current="page"' : '' ?>><?= $icono('dashboard') ?><span class="nav-text">Inicio</span><span class="nav-tooltip" aria-hidden="true">Inicio</span></a>
             <?php if ($esAdministrador): ?>

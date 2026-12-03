@@ -58,7 +58,11 @@ try {
     }
     $ruta = $_GET['ruta'] ?? 'login';
     $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-    if(is_string($ruta) && in_array(explode('.',$ruta,2)[0],['ventas','boletos'],true)){
+    if(is_string($ruta) && in_array(explode('.',$ruta,2)[0],['operaciones','reportes'],true)){
+        $crearRepo=static fn()=>new SFATSA\Repositories\PdoVentaRepository($crearConexion());
+        $cc=new SFATSA\Controllers\ComercialController(static fn()=>$controller->usuarioActual(),static fn()=>new SFATSA\Services\ConsultaComercialService($crearRepo()),static fn()=>new SFATSA\Services\CancelacionService($crearRepo(),new SFATSA\Services\RelojOperacion()),static fn()=>new SFATSA\Services\ReportesService($crearRepo()),$csrf,$store,new SFATSA\Http\Vista());
+        if(!isset($routes[$ruta])){$respuesta=new SFATSA\Http\Respuesta('Página no encontrada.',404);}elseif(!isset($routes[$ruta][$metodo])){$respuesta=new SFATSA\Http\Respuesta('Método no permitido.',405,['Allow'=>implode(', ',array_keys($routes[$ruta]))]);}else{$accion=$routes[$ruta][$metodo][1];$respuesta=$metodo==='POST'?$cc->$accion($_POST,$_GET):$cc->$accion($_GET);}
+    } elseif(is_string($ruta) && in_array(explode('.',$ruta,2)[0],['ventas','boletos'],true)){
         $vc=new SFATSA\Controllers\VentaController(static fn()=>$controller->usuarioActual(),static fn()=>new SFATSA\Services\VentaService(new SFATSA\Repositories\PdoVentaRepository($crearConexion()),new SFATSA\Services\RelojOperacion()),$csrf,$store,new SFATSA\Http\Vista());
         if(!isset($routes[$ruta])){$respuesta=new SFATSA\Http\Respuesta('Página no encontrada.',404);}elseif(!isset($routes[$ruta][$metodo])){$respuesta=new SFATSA\Http\Respuesta('Método no permitido.',405,['Allow'=>implode(', ',array_keys($routes[$ruta]))]);}else{$accion=$routes[$ruta][$metodo][1];$respuesta=$metodo==='POST'?$vc->$accion($_POST,$_GET):$vc->$accion($_GET);}
     } elseif(is_string($ruta) && explode('.',$ruta,2)[0]==='plantillas'){
@@ -162,5 +166,5 @@ try {
         echo 'SFATSA: servicio temporalmente no disponible.';
     }
 } finally {
-    unset($_POST['contrasena'], $_POST['confirmacion']);
+    unset($_POST['contrasena'], $_POST['confirmacion'],$_POST['autorizacion_clave']);
 }
