@@ -1,5 +1,17 @@
 # Migraciones de SFATSA
 
+## Estado actual: Sprint V (2026-12-02)
+
+008 aplicada y verificada únicamente en `sfatza` local: **18 tablas y 32 FK**. No repetir. Agrega `pago`, idempotencia de `venta`, identificador público y datos históricos de emisión de `boleto`. No modifica valores originales ni privilegios de la cuenta web.
+
+- [008](20261202_008_sprint05.up.sql) es aditiva. Los campos nuevos de registros anteriores admiten NULL; no se inventan pagos ni datos históricos.
+- `scripts/sprint05-migrar.php` respalda y verifica el esquema completo, ensaya 008 en una instancia aislada y exige recibos recientes de restauración y pruebas antes de aplicar localmente. Adapta la collation de `pago.folio_venta` a la de `venta`.
+- `scripts/sprint05-verificar.ps1` coordina la instancia privada sin TCP. Los detalles de respaldo, huellas, comandos y resultados están en la [guía del Sprint V](../../docs/05-documentacion-tecnica/general/sprint05-venta-boletos.md).
+- `database/install.sql` incorpora 001–008 y es exclusivamente para instalaciones nuevas. **No ejecutar UP anteriores después de instalarlo.** `scripts/instalar.php` permite una base vacía con prefijo.
+- DDL implica commits implícitos. No se ofrece DOWN destructivo para operaciones financieras; ante una aplicación parcial se conserva mantenimiento y se inspecciona. Restaurar nunca debe sobrescribir operaciones posteriores.
+
+La sección siguiente conserva el estado histórico del Sprint IV; sus recuentos no describen el esquema actual.
+
 ## Estado actual: Sprint IV (2026-12-02)
 
 006/007 aplicadas y verificadas en `sfatza` local, después de respaldo privado y restauración/ensayo aislados. No repetir. La base local tiene 17 tablas y 29 FK; los recuentos de todas las tablas originales se conservan. La única modificación de valores previos es el control obligatorio de capacidad para servicios continuos. No se modificó hosting ni se ampliaron privilegios web.

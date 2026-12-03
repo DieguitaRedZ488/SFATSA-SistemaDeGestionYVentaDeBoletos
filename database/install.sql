@@ -1,10 +1,11 @@
 -- SFATSA initial schema for a NEW local installation only.
--- This script creates the database and all 15 tables; it is not a migration.
+-- This script creates the database and all 18 tables; it is not a migration.
 -- The plain CREATE DATABASE is intentional: it fails if sfatza already exists.
 -- Run only for a new installation, with a MariaDB client that stops on errors.
 -- DDL is not one transaction; after an error, stop and inspect, do not rerun or drop blindly.
 -- It includes the result of migration 20261013_001 (separate names/apellidos)
 -- and the target of 20261013_002 (conductor.numero_licencia NOT NULL).
+-- It also includes migrations 003 through 008 (Sprints IV and V).
 -- Do not run either migration after this script. Do not run this on an
 -- existing database. It creates no SQL users or application administrator.
 -- The only inserted rows are the three non-personal catalogs below.

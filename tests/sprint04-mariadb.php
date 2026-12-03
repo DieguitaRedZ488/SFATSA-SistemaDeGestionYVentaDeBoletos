@@ -43,6 +43,7 @@ function carrera04(array $cfg,array $tasks): array
     if(!$listos){throw new RuntimeException('Los procesos no alcanzaron la barrera.');}file_put_contents($root.'/go-'.$race,'1');
     $salidas=[];foreach($procesos as[$p,$pipes]){$salidas[]=trim(stream_get_contents($pipes[1]));fclose($pipes[1]);stream_get_contents($pipes[2]);fclose($pipes[2]);if(proc_close($p)!==0){throw new RuntimeException('Falló un proceso de ensayo.');}}return $salidas;
 }
+if(defined('SFATSA_SOLO_AYUDAS_PRUEBAS')){return;}
 try{
     $input=json_decode(trim(stream_get_contents(STDIN)),true,32,JSON_THROW_ON_ERROR);
     if(($argv[1]??'')==='--worker'){echo worker04($input['cfg'],$input['task']);exit;}
